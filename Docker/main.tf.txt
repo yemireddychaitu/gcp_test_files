@@ -1,0 +1,27 @@
+provider "google" {
+  project = "cts13-yemireddyc"
+}
+
+resource "google_storage_bucket" "gcs_bucket" {
+  name          = "chaithu-no-public-access-bucket"
+  location      = "US"
+  force_destroy = true
+  uniform_bucket_level_access = true
+
+  public_access_prevention = "enforced"
+}
+
+resource "google_storage_managed_folder" "folder" {
+  bucket = google_storage_bucket.gcs_bucket.name
+  name   = "template/template.json/"
+}
+
+resource "google_dataflow_flex_template_job" "big_data_job" {
+  provider                = google-beta
+  name                    = "dataflow-flextemplates-job"
+  region  = "us-central1"
+  container_spec_gcs_path = "gs://sample-bucket-chaithu-07/newbookguest.json"
+  parameters = {
+    inputSubscription = "messages"
+  }
+}

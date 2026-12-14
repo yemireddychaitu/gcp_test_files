@@ -1,0 +1,49 @@
+#include <bits/stdc++.h>
+#include <iostream>
+using namespace std;
+
+void dfsrecfun(int src, vector<int> adj[], int vis[])
+{
+    
+    vis[src]=1;
+    for(auto it : adj[src])
+    {
+        if(!vis[it])
+        {
+            dfsrecfun(it, adj, vis);
+        }
+    }
+}
+
+
+
+int main() {
+	// your code goes here
+	int n,e;
+	cin >> n >> e;
+	vector<int> adj[n];
+	for(int i=0;i<e; i++)
+	{
+	    int u,v;
+	    cin >> u >> v;
+	    adj[u].push_back(v);
+	    adj[v].push_back(u);
+	}
+	int src=0;
+	
+	int vis[n]={0};
+	int count=0;
+	
+	
+	for(int i=0;i<n;i++)
+	{
+	    if(!vis[i])
+	    {
+	        count+=1;
+	        dfsrecfun(src, adj, vis);
+	    }
+	}
+	cout<< count;
+	return 0;
+
+}

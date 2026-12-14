@@ -1,0 +1,274 @@
+Automating Real-Time Application Deployment to Cloud Run Using GitHub Actions and Workload Identity Federation
+In modern DevOps workflows, automation is key to maintaining continuous integration and continuous delivery (CI/CD). In this blog, we’ll walk through the process of building a pipeline that automates the deployment of a real-time application to Google Cloud Run. This process involves creating an Artifact Registry, setting up Workload Identity Federation (WIF) for secure authentication, and using GitHub Actions to trigger deployments based on code pushes to a remote GitHub repository.
+
+
+Step 1: Required Products
+
+Before we begin, here are the key products you'll need to set up this CI/CD pipeline:
+
+GitHub Actions: For automating the build and deployment workflows.
+
+IAM Workload Identity Federation (WIF): For secure, keyless authentication between GitHub Actions and Google Cloud.
+
+Google Cloud Run: To deploy your real-time application with minimal configuration.
+
+Artifact Registry: A Google Cloud service for storing container images.
+
+
+Step 2: Set Up Artifact Registry
+
+Artifact Registry is where we'll store our Docker images. First, let’s create a new Artifact Registry repository to hold the container images.
+
+Use the following command to create the repository:
+
+gcloud artifacts repositories create my-docker-repo \
+  --repository-format=docker \
+  --location=us-central1 \
+  --description="Docker images repository"
+  
+This will create a Docker repository in us-central1. The fully qualified repository name will look like this:
+
+us-central1-docker.pkg.dev/${PROJECT_ID}/documetn-github-actions
+
+
+Step 3: Create a Google Cloud Service Account and Assign Roles
+
+Now that we have our registry set up, let’s create a Google Cloud service account. This service account will interact with various Google Cloud services (like Cloud Run, Artifact Registry, and Cloud Build) on behalf of GitHub Actions.
+
+Use the following command to create the service account:
+
+gcloud iam service-accounts create "my-service-account" \
+  --project "${PROJECT_ID}"
+  
+Once the service account is created, assign the necessary roles. The roles allow the service account to interact with Cloud Run, Artifact Registry, and Cloud Build.
+
+Cloud Run Service Account Roles:
+
+Cloud Run Invoker (roles/run.invoker): Allows the service to be invoked.
+Cloud Run Admin (roles/run.admin): Manages Cloud Run services.
+Service Account User (roles/iam.serviceAccountUser): Allows impersonating the service account.
+
+Cloud Build Service Account Roles:
+
+Cloud Build Editor (roles/cloudbuild.builds.editor): Lets Cloud Build manage builds.
+Artifact Registry Writer (roles/artifactregistry.writer): Pushes container images to Artifact Registry.
+Artifact Registry Reader (roles/artifactregistry.reader): Allows pulling base images from Artifact Registry.
+
+Workload Identity Federation Roles:
+
+Workload Identity Pool User (roles/iam.workloadIdentityUser): Grants permission for GitHub Actions to impersonate the Google Cloud service account.
+
+Step 4: Create a Workload Identity Pool
+
+To enable GitHub Actions to authenticate securely with Google Cloud, we need to create a Workload Identity Pool. This will allow GitHub Actions to impersonate the Google Cloud service account without needing long-lived credentials.
+
+Use the following command to create the pool:
+
+gcloud iam workload-identity-pools create "github" \
+  --project="${PROJECT_ID}" \
+  --location="global" \
+  --display-name="GitHub Actions Pool"
+  
+Step 5: Retrieve the Workload Identity Pool Full ID
+
+Next, retrieve the full ID of the Workload Identity Pool that you just created. This is important as it will be used to configure the authentication in GitHub Actions.
+
+Run the following command to get the pool ID:
+
+gcloud iam workload-identity-pools describe "github" \
+  --project="${PROJECT_ID}" \
+  --location="global" \
+  --format="value(name)"
+  
+The output will look like this:
+
+projects/123456789/locations/global/workloadIdentityPools/github
+
+Step 6: Create a Workload Identity Provider
+
+Now, we need to create a Workload Identity Provider within the pool. This provider will link your GitHub repository to Google Cloud, allowing GitHub Actions to authenticate via the identity pool.
+
+Use the following command to create the provider:
+
+gcloud iam workload-identity-pools providers create-oidc "my-repo" \
+  --project="${PROJECT_ID}" \
+  --location="global" \
+  --workload-identity-pool="github" \
+  --display-name="My GitHub repo Provider" \
+  --attribute-mapping="google.subject=assertion.sub,attribute.actor=assertion.actor,attribute.repository=assertion.repository,attribute.repository=assertion.repository" \
+  --attribute-condition="assertion.repository_owner == '${GITHUB_ORG}'" \
+  --issuer-uri="https://token.actions.githubusercontent.com"
+  
+This will link your GitHub repository (${GITHUB_ORG}) to the identity pool, using OIDC (OpenID Connect) as the authentication method.
+
+Step 7: Grant Permissions to the Service Account
+
+Next, we need to grant GitHub Actions permission to impersonate the service account using the Workload Identity Federation. This will allow GitHub Actions to interact with Google Cloud resources securely.
+
+Run the following command to allow the GitHub repository to impersonate the service account:
+
+gcloud iam service-accounts add-iam-policy-binding "my-service-account@${PROJECT_ID}.iam.gserviceaccount.com" \
+  --project="${PROJECT_ID}" \
+  --role="roles/iam.workloadIdentityUser" \
+  --member="principalSet://iam.googleapis.com/${WORKLOAD_IDENTITY_POOL_ID}/attribute.repository/${REPO}"
+  
+Make sure to replace ${WORKLOAD_IDENTITY_POOL_ID} with the ID from Step 5 and ${REPO} with your full GitHub repository name (e.g., my-org/my-repo).
+
+Step 8: Extract the Workload Identity Provider Resource Name
+
+To complete the setup, you’ll need the resource name of the Workload Identity Provider. This is the value you will use in your GitHub Actions configuration.
+
+Run the following command to get the provider's resource name:
+
+gcloud iam workload-identity-pools providers describe "my-repo" \
+  --project="${PROJECT_ID}" \
+  --location="global" \
+  --workload-identity-pool="github" \
+  --format="value(name)"
+  
+Use this value in your GitHub Actions YAML file as the workload_identity_provider.
+
+Step 9: Add GitHub Secrets
+
+For the pipeline to work smoothly, you'll need to store some critical information in your GitHub repository’s secrets and environment variables. These values will be used in your GitHub Actions workflow.
+
+Go to your GitHub repository’s settings and add the following secrets:
+
+PROJECT_ID: Your Google Cloud Project ID.
+
+SERVICE: The name of your service Account.
+
+WORKLOAD_IDENTITY_PROVIDER: The full name of the Workload Identity Provider (from Step 8).
+
+Step 10: Set Up GitHub Actions Workflow
+
+Now that the backend setup is complete, we can configure the GitHub Actions workflow to automate the build and deployment process. In your GitHub repository, create a .github/workflows/deploy.yml file with the following content:
+
+name: 'Build and Deploy to Cloud Run'
+
+on:
+  push:
+    branches:
+      - '*'
+env:
+  PROJECT_ID:  ${{ vars.PROJECT_ID }} # TODO: update to your Google Cloud project ID
+  REGION: 'us-central1' # TODO: update to your region
+  SERVICE: ${{ vars.SERVICE }} # TODO: update to your service name
+  WORKLOAD_IDENTITY_PROVIDER: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }} # TODO: update to your workload identity provider
+  REPO: 'documetn-github-actions' # Name of th repository in the Artifact Registry
+  CRNAME: 'docgithubcr' # The Cloud Service deploy with the provided name  
+  
+jobs:
+  deploy:
+    runs-on: 'ubuntu-latest'
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+    steps:
+    - uses: 'actions/checkout@v3'
+
+    # Configure Workload Identity Federation via a credentials file.
+    - id: 'auth'
+      name: 'Authenticate to Google Cloud'
+      uses: 'google-github-actions/auth@v1'
+      with:
+        token_format: 'access_token'
+        workload_identity_provider: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }}
+        service_account: ${{ vars.SERVICE }}
+        
+    - name: Configure Docker for Google Artifact Registry
+      run: |-
+          gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+
+    - name: 'Build and Push Container'
+      run: |-
+          DOCKER_TAG="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO }}/myfimage:${{ github.sha }}"
+          docker build --tag "${DOCKER_TAG}" .
+          docker push "${DOCKER_TAG}"
+    - name: 'Deploy to Cloud Run'
+
+        # END - Docker auth and build
+
+      uses: 'google-github-actions/deploy-cloudrun@33553064113a37d688aa6937bacbdc481580be17' # google-github-actions/deploy-cloudrun@v2
+      with:
+          service: '${{ env.CRNAME }}'
+          region: '${{ env.REGION }}'
+          # NOTE: If using a pre-built image, update the image name below:
+          image: '${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO }}/myfimage:${{ github.sha }}'
+      # If required, use the Cloud Run URL output in later steps
+    - name: 'Show output'
+      run: |2-
+
+          echo ${{ steps.deploy.outputs.url }}
+
+
+This GitHub Actions workflow will trigger every time you push changes to any branch. It checks out the code, authenticates with Google Cloud using the service account and Workload Identity Federation, builds a Docker image, pushes it to Artifact Registry, and deploys it to Cloud Run.
+
+Note: Essential Files for Smooth Operation
+
+To ensure the GitHub Actions workflow runs smoothly and your application is properly deployed to Google Cloud Run, make sure your repository contains the following key files:
+
+Main Application File: The file that contains the core logic of your application. For example, if you're using Python with Flask, this could be a file named app.py or similar. Here’s a simple example of a Python application (app.py):
+
+=== 
+
+app = Flask(__name__)
+
+@app.route('/')
+def main():
+        return 'Welcom to python flask world from github:cloudrun repo'
+if __name__ == '__main__':
+                  app.run(host='0.0.0.0', port=8080)
+                  
+===
+
+Ensure that your main application file is designed to listen on port 8080, as this is the default for Cloud Run.
+
+Dockerfile: The Dockerfile defines the containerization process for your application, specifying the environment and dependencies. Here’s an example of a basic Dockerfile for a Python Flask application:
+
+===
+
+FROM python:3.7-slim
+RUN pip install flask
+WORKDIR /myapp
+COPY main.py /myapp/main.py
+RUN pip install --no-cache-dir -r requirements.txt
+CMD ["python", "/myapp/main.py"]
+
+===
+
+
+This Dockerfile does the following:
+
+Specifies a base image (python:3.9-slim).
+
+Sets the working directory to /myapp in the container.
+
+Copies the contents of the repository into the container.
+
+Installs dependencies listed in requirements.txt
+
+Runs the app.py file when the container starts.
+
+requirements.txt: This file lists the dependencies that your application requires. For Python-based applications, this could include packages such as Flask, Gunicorn, or any other libraries your app uses. Here’s an example requirements.txt:
+
+===
+
+Flask==2.0.1
+gunicorn==20.1.0
+
+===
+Ensure all necessary packages are listed here for the application to work properly within the container.
+
+Having these files (your main application file, Dockerfile, and requirements.txt) in your repository will ensure that GitHub Actions can build the Docker image correctly and that your application will run smoothly once deployed to Cloud Run
+
+Conclusion
+
+By following these steps, you’ve automated the process of deploying your real-time application to Cloud Run using GitHub Actions and Workload Identity Federation. This setup ensures secure, keyless authentication while simplifying the CI/CD pipeline for seamless deployment of Dockerized applications to Google Cloud.
+
+
+
+
+
+
+

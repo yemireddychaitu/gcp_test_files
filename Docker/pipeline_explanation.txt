@@ -1,0 +1,193 @@
+GitHub Actions: Build & Deploy to Cloud Run – Explanation
+1. Workflow Metadata
+name: 'Build and Deploy to Cloud Run'
+
+
+✔️ Name of the GitHub Actions workflow
+✔️ Visible in the Actions tab of the GitHub repository
+
+2. Trigger Condition
+on:
+  push:
+    branches:
+      - '*'
+
+
+✔️ Workflow triggers on every push to any branch
+📌 (In production, usually restricted to main or release branches)
+
+3. Environment Variables
+env:
+  PROJECT_ID: ${{ vars.PROJECT_ID }}
+  REGION: 'us-central1'
+  SERVICE: ${{ vars.SERVICE }}
+  WORKLOAD_IDENTITY_PROVIDER: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }}
+  REPO: 'github'
+  CRNAME: 'githubcr3'
+
+Purpose
+
+Centralized configuration
+
+Avoids hard-coding values
+
+Makes workflow reusable
+
+Key variables
+Variable	Purpose
+PROJECT_ID	GCP project ID
+REGION	Deployment region
+SERVICE	GCP service account
+WORKLOAD_IDENTITY_PROVIDER	Enables secure auth (no keys)
+REPO	Artifact Registry repository
+CRNAME	Cloud Run service name
+4. Job Definition
+jobs:
+  deploy:
+    runs-on: 'ubuntu-latest'
+
+
+✔️ Defines a single job named deploy
+✔️ Runs on a GitHub-hosted Linux runner
+
+5. Permissions (Security Best Practice)
+permissions:
+  contents: 'read'
+  id-token: 'write'
+
+
+✔️ Enables OIDC authentication
+✔️ Required for Workload Identity Federation
+✔️ No service account keys used (secure)
+
+6. Checkout Source Code
+Plugin Used
+uses: actions/checkout@v3
+
+What it does
+
+✔️ Clones your GitHub repository into the runner
+✔️ Required for Docker build
+
+📌 Plugin role: Source code checkout
+
+7. Authenticate to Google Cloud
+Plugin Used
+uses: google-github-actions/auth@v1
+
+What it does
+
+✔️ Authenticates GitHub Actions to GCP
+✔️ Uses Workload Identity Federation (OIDC)
+✔️ Exchanges GitHub identity → GCP access token
+✔️ No JSON key file needed
+
+Why this is important
+
+More secure than service account keys
+
+Recommended by Google
+
+📌 Plugin role: Secure authentication to GCP
+
+8. Configure Docker Authentication
+gcloud auth configure-docker us-central1-docker.pkg.dev
+
+What it does
+
+✔️ Allows Docker to authenticate with Artifact Registry
+✔️ Updates Docker credential helper
+
+📌 This is NOT a plugin
+📌 This is a gcloud CLI command
+
+9. Build & Push Docker Image
+docker build -t REGION-docker.pkg.dev/PROJECT/REPO/myfimage:SHA .
+docker push REGION-docker.pkg.dev/PROJECT/REPO/myfimage:SHA
+
+What it does
+
+✔️ Builds Docker image from Dockerfile
+✔️ Tags image using Git commit SHA
+✔️ Pushes image to Artifact Registry
+
+📌 Important:
+🚫 This step does NOT deploy anything
+✅ Only stores the image
+
+10. Deploy to Cloud Run (MOST IMPORTANT STEP)
+Plugin Used
+uses: google-github-actions/deploy-cloudrun@v2
+
+What this plugin does
+
+✔️ Deploys container to Cloud Run
+✔️ Pulls image from Artifact Registry
+✔️ Creates a new Cloud Run revision
+✔️ Updates the Cloud Run service
+✔️ Returns the service URL
+
+Behind the scenes
+
+This plugin internally runs:
+
+gcloud run deploy githubcr3 \
+  --image us-central1-docker.pkg.dev/PROJECT/github/myfimage:SHA \
+  --region us-central1 \
+  --platform managed
+
+
+📌 Plugin role: Cloud Run deployment
+
+11. Output Cloud Run URL
+echo ${{ steps.deploy.outputs.url }}
+
+
+✔️ Prints the deployed service URL
+✔️ Useful for:
+
+Notifications
+
+Smoke tests
+
+Integration tests
+
+End-to-End Flow (Very Important for Interviews)
+GitHub Push
+   │
+   ▼
+Checkout Code
+   │
+Authenticate to GCP (OIDC)
+   │
+Configure Docker Auth
+   │
+Build Docker Image
+   │
+Push Image → Artifact Registry
+   │
+Deploy to Cloud Run (plugin)
+   │
+New Cloud Run Revision Created
+   │
+Application Live 🚀
+
+Correct Interview Explanation (Perfect Answer)
+
+“I use GitHub Actions with Workload Identity Federation to authenticate securely to GCP. The pipeline builds and pushes a Docker image to Artifact Registry, then deploys it to Cloud Run using the deploy-cloudrun GitHub Action, which internally runs gcloud run deploy and creates a new revision.”
+
+Plugin Summary Table
+Plugin	Purpose
+actions/checkout@v3	Fetch source code
+google-github-actions/auth@v1	Secure GCP authentication
+google-github-actions/deploy-cloudrun@v2	Deploy to Cloud Run
+
+If you want, I can also:
+
+Optimize this workflow for cost & security
+
+Convert it into multi-environment (dev/stage/prod)
+
+Provide Cloud Run interview Q&A based on this pipeline
+
+Just tell me 👍

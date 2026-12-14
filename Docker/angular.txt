@@ -1,0 +1,292 @@
+1.update the system
+sudo apt update
+sudo apt upgrade -y
+2.First, install the NodeSource repository setup script:
+curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
+3.Install Node.js
+sudo apt install -y nodejs
+4.Verify Installation
+node -v    # Displays Node.js version
+npm -v     # Displays npm version
+5.Install npm
+sudo apt install npm
+6.Install angular cli
+npm install -g @angular/cli
+7.check version
+ng --version
+->19.1.4
+8.create new angular application
+ng new project_name --no-standalone
+9 crate new components in the project
+ng g c header
+10 run the application
+cd project_name-> npm start/ng serve
+=====
+
+Component
+
+In Angular, a component is a fundamental building block of the framework. It is a class that controls a part of the user interface (UI) and consists of three key elements:
+
+Template: The HTML that defines the view for the component.
+Class: The TypeScript code that defines the behavior (properties and methods) of the component.
+(decorator)Metadata: Information that Angular uses to understand how the component should be processed, usually defined using the @Component decorator.
+Structure of an Angular Component
+An Angular component typically consists of the following parts:
+
+1. Component Class (TypeScript)
+This is where the logic and state of the component reside. It contains properties, methods, and lifecycle hooks that define the behavior of the component.
+
+2. Template (HTML)
+The template defines the view (UI) that will be rendered for that component. It is typically an HTML file, and Angular provides binding mechanisms to connect the component class with the template.
+
+3. Styles (CSS or SCSS)
+Components can also have their own styles, which can be scoped to the component to avoid styles leaking into other parts of the application.
+
+4. Metadata (using @Component decorator)
+The @Component decorator is used to provide Angular with the necessary metadata to associate the component class with a template, style, and other properties. This tells Angular how to create, render, and manage the component.
+
+Key Concepts and Features of Angular Components
+1. Selector
+The selector is the custom HTML tag that you use to embed the component into other components or views. For example, in the code above, <app-my-component></app-my-component> is the selector, so you can use that in other templates to include this component.
+
+2. Template Binding
+Components support data binding in various forms, including:
+
+Interpolation ({{ }}) for displaying data.
+Property binding ([property]) for binding HTML properties to component class properties.
+Event binding ((event)) for binding DOM events to methods in the component class.
+Two-way binding ([(ngModel)]) for syncing data between the component and the view.
+3. Lifecycle Hooks
+Angular components have lifecycle hooks that allow you to tap into specific moments in the component’s life cycle (like initialization, changes, destruction). Some of the common lifecycle hooks are:
+
+ngOnInit(): Called once the component is initialized.
+ngOnChanges(): Called when an input property changes.
+ngOnDestroy(): Called when the component is destroyed.
+These hooks are part of Angular's component lifecycle and can be implemented to run specific logic at each phase.
+
+4. Component Communication
+
+A component can use in another component by passing the selector or by class(use dot) or by attribute(in selctor provide [] brackets to use selctor as attribute)
+Components can communicate with each other using:
+
+Input: Passing data from a parent component to a child component.
+Output: Emitting events from a child component to a parent component using @Output and EventEmitter.
+Service: Shared data and logic between components can be handled by services injected into the component.(like URL)
+5. Encapsulation
+By default, Angular uses view encapsulation to ensure that the styles defined for a component do not affect other components. Angular provides different encapsulation strategies:
+
+Emulated (default): Styles are scoped to the component.
+None: Styles are global and can affect other components.
+Shadow DOM: Styles are strictly scoped to the component's shadow DOM (if supported).
+
+==========
+
+Decorators:
+
+-> Decorators are a way of attaching metadata to a class or its members,
+
+it is used to store metadata about a class, method or property
+Ex: @Component, @Directive, @Injectable, @Input and @Output
+
+String interpolation {{}}
+- String interpolation in Angular is a powerful and simple tool for embedding dynamic values into the HTML template. It's great for displaying text-based content or calculating and displaying expressions, but for other tasks like manipulating attributes or elements, you'd use different forms of binding like property or event binding
+- One-way Data Binding: String interpolation is a one-way data binding technique. It allows data from the component class to flow to the view, but not the other way around
+
+- should not the the below keywors
+new, type of
+
+Property binding
+- one way databinding(typescript-> html)
+- syntax: [property]
+
+Class binding
+
+Directives
+1. structural directives
+->*ngIf :used for yes or no
+->*ngFor :used for iteration
+->*ngSwitch
+
+==============================================================
+
+Component:
+
+In Angular, a component is a fundamental building block of the framework. It is a class that controls a part of the user interface (UI) and consists.
+Components: Technically, a component is a type of directive, but it has additional functionality, such as the ability to define a template and styles
+
+1. Decorators:
+
+-> Decorators are a way of attaching metadata to a class or its members,
+-> Decorators in Angular are used to enhance the functionality of classes and their members in a declarative way. 
+-> They are typically prefixed with @ and are used to define Angular features like components, directives, services, pipes, etc.
+
+it is used to store metadata about a class, method or property
+Ex: @Component, @Directive, @Injectable, @Input and @Output
+
+2-Interpolation
+
+-> It is used to bind data from class to template
+-> we can not assign value to a varaible ex: {{a=2+2}}
+
+3-Property binding
+
+-> there are some limitations to interpolation it works with string value
+-> In order to provide boolean or numbers to properties we use thisq 
+-> Ex: Here we are binding the "disabled" and "src" property using the []. now the value of imageUrl and isDisabled can get dynamically
+<img [src]="imageUrl" />
+<button [disabled]="isDisabled">Click Me</button>
+
+Attribute Directives (like [ngClass], [ngStyle]),
+
+4. class binding
+
+-> is used to manage CSS classes dynamically based on conditions
+-> it is useful to bind the clases dynamically to add or remove the classes to html elements based on user interaction or state of application
+-> we can change the classes being applied by changing the property in component class
+-> if you want to apply conditionally multiple classes angular provides with the [ngClass] directive(a cx provide html attribute provide by angular)
+
+5. style binding
+
+-> is used to manage inline styles dynamically based on conditions
+-> it is possible to use the conditional operator to assign value to css property
+-> by binding the highlightcolor property to color attribute you can change the color based on user interaction or state of application which gives yyou lot of control
+-> to apply multiple style you can use [ngStyle] and bind object to it
+
+6. Event binding
+
+-> In order to respond user events like mouse clicks or keyword event we need data to flow from other direction as well i.e from template to class
+-> to capture events we use event binding
+-> $event is special variable to angular. it gives you all the information about DOM event that was raised
+
+7. Template referance variables
+
+-> during user interaction we need some data to flow from view to class to perform operation
+-> example we need value from input field to perform some validation
+-> to easily access DOM element and properties 
+-> it is used to refer the html element and all of its DOM properties like value
+-> you can refere variable by # example <h #one> hello </h> 
+
+8. Two way binding
+
+-> it keeps the view and model in syn
+->From input the data flows from template to class and also from class property to template
+-> It is combination of property binding and event binding [(ngModel)]
+-> this will keep the view and class properties in consistance
+->ngModel is presented in forms module so we need to download forms module
+
+9. Structural Directives (ngIf, ngFor, ngSwitch)
+
+-> Add or remove html element
+->3 types we have 3 types 1.ngIf 2. ngSwitch (conditionally render the html elements) 3.ngFor (to render a list of html elements)
+i. ngIF
+<h2 *ngIf="true; else elseblock"> hello </h2> 
+<ng-template #elseblock>
+<div> hi </div>
+</ng-template>
+-> if ngIf is true it displays the hello else it displays hi
+
+ii. ngSwitch
+
+-> to compare with multiple values we use this
+
+iii. ngFor
+
+-> help us to render a list of elements
+
+
+10. Components interaction
+
+-> @Input is used to flow data from parent to child
+->@Output is used to flow data from child to parent
+
+11. Pipes
+
+-> the pipe oprator transform the data only for the view but it does not change the property of the class
+-> EX: <div>{{name | uppercase}} </div>
+<div> {{date | date:'shortDate'}} </div>
+
+12. Service
+
+-> it is used to share the data across multiple components
+-> implements application logic. You can write your logic at one place and you can use it across all the components
+-> for external interaction like connecting to database
+-> Naming convenction- .service.ts
+
+13. Dependency injection
+
+-> It is used to maintain the single object of an instances in order to keet the data in syn. 
+-> So we do not have to create a object for an instance just inject the instance through the constructure.
+
+14. HTTP and observables
+
+-> often used together to handle asynchronous data, especially when making requests to external APIs or back-end services
+-> HTTP request will request data to the server and get the data in the form of response(observable)
+-> observable is a http response which arrives asynchronously over time
+-> import HttpClientModule it automatically register HttpService with angulat injector we do not have to explicitly add in the provider metadata
+
+15. routing and navigation
+
+-> In Angular, routing and navigation allow you to define different views for different URLs, letting you build a single-page application (SPA) where only parts of the page are reloaded as the user navigates. 
+->Parameters:  You can also pass parameters in routes, which are helpful when dealing with dynamic content like user profiles or product pages.
+Example:
+onSelect(department:any){
+    this.router.navigate(['/department', department.id]);
+  }
+Relative navigation: This will allow more flexibility of the code. Where if you want to change the URL it will make easy
+->Child route:  You can create more complex navigation structures by adding child routes. This is useful for creating layouts where part of the page needs to be updated without reloading the entire page.
+-> Route Guards:
+You can protect routes or control access using route guards. Route guards are services that allow you to prevent navigation or redirect users.
+For example, an authentication guard might check if a user is logged in before allowing access to certain routes
+-> Lazy Loading:
+To improve performance, you can use lazy loading to load feature modules only when needed. This is particularly useful for large applications
+
+-> It is used to navigate to different components using routing
+-> to handle invalid url we use the wild card route
+-> we use route parameters to route to details based on the provided parameter i.e like based on id they click
+
+-> <base href="/"> add this tag in index.html 
+-> app-routing.module.ts contains routing module for application
+-> import app routing module in app module and add to import array
+
+{path: '', redirectTo: '/department', pathMatch: 'full' }
+{path: 'department', component:DepartmentComponent },
+  {path: 'employee', component:EmployeeComponent },
+  {path: '**', component:PageNotFoundComponent } // wildcart route shout be at the last of configuration
+
+  export const routingcomponents = [DepartmentComponent, EmployeeComponent, PageNotFoundComponent];
+
+  ======
+
+  Angular 6.0.0
+
+  ===
+
+  Forms
+
+  Template-driven forms : Heavy on the Component Template 
+  Reactive forms        : Heavy on the Component Class(if unit test is neccessary go with this)
+
+  ==
+Template-driven forms : 
+-> when unit test can be handle by browser you can use this
+-> Easy to use and similar to Angular JS
+-> two way binding with ngModel
+-> Bulky HTML and minimal component code
+-> Automatically tracks the form and form elements state and validate
+-> tough to handle unit test
+-> Readability decreases with complex forms and validations
+-> suitable for simple scenarios
+
+->ngForm, ngModel, ngModelGroup
+
+==
+Reactive Forms : provide a more structured and dynamic way to handle forms, especially in scenarios where forms need to be more programmatically managed (e.g., complex validations, dynamic form controls, or handling forms with complex business logic).
+
+FormGroup: A container for form controls.
+
+FormControl: Represents each form input field.
+
+Validators: Define validation rules.
+
+FormArray: A dynamic list of form controls
+

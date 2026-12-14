@@ -1,0 +1,50 @@
+#include <bits/stdc++.h>
+#include <iostream>
+using namespace std;
+
+void dfsrecfun(int src, vector<int> adj[], int vis[], vector<int> & ls)
+{
+    ls.push_back(src);
+    vis[src]=1;
+    for(auto it : adj[src])
+    {
+        if(!vis[it])
+        {
+            dfsrecfun(it, adj, vis, ls );
+        }
+    }
+}
+
+vector<int> dfsfun(int src, int n, vector<int> adj[])
+{
+    int vis[n]={0};
+	vector<int> ls;
+	dfsrecfun(src, adj, vis, ls);
+	return ls;
+}
+
+int main() {
+	// your code goes here
+	int n,e;
+	cin >> n >> e;
+	vector<int> adj[n];
+	for(int i=0;i<e; i++)
+	{
+	    int u,v;
+	    cin >> u >> v;
+	    adj[u].push_back(v);
+	    adj[v].push_back(u);
+	}
+	int src=0;
+	vector<int> dfs= dfsfun(src, n, adj);
+	
+	cout << "bfs of " << src;
+	cout<< endl;
+	
+	for(int i=0;i<n;i++)
+	{
+	    cout << dfs[i] << " ";
+	}
+	return 0;
+
+}

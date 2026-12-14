@@ -1,0 +1,251 @@
+Recommended Production Architecture
+                🌐 Internet
+                     │
+                GKE Ingress
+                     │
+        ┌────────────┴────────────┐
+        │                         │
+  Angular Service (ClusterIP)   Flask API Service (ClusterIP)
+        │                         │
+        │                    Workload Identity
+        │                         │
+        └──────────────→  Cloud Spanner
+Flow:
+
+User → Ingress
+
+Ingress routes:
+
+/ → Angular
+
+/api/* → Flask
+
+Flask connects securely to Cloud Spanner using IAM
+
+STEP 1️⃣ – Enable Required APIs
+gcloud services enable \
+  container.googleapis.com \
+  spanner.googleapis.com \
+  compute.googleapis.com \
+  iam.googleapis.com
+STEP 2️⃣ – Create Cloud Spanner
+Create Instance
+gcloud spanner instances create my-instance \
+  --config=regional-us-central1 \
+  --description="My Spanner Instance" \
+  --nodes=1
+Create Database
+gcloud spanner databases create my-database \
+  --instance=my-instance
+STEP 3️⃣ – Create Service Account for Flask
+
+We do NOT use default account in production.
+
+gcloud iam service-accounts create flask-spanner-sa \
+  --display-name="Flask Spanner Service Account"
+STEP 4️⃣ – Assign Required IAM Roles
+
+Grant minimum required role:
+
+gcloud projects add-iam-policy-binding YOUR_PROJECT_ID \
+  --member="serviceAccount:flask-spanner-sa@YOUR_PROJECT_ID.iam.gserviceaccount.com" \
+  --role="roles/spanner.databaseUser"
+
+Optional (if schema updates needed):
+
+--role="roles/spanner.databaseAdmin"
+STEP 5️⃣ – Create GKE Cluster (With Workload Identity)
+gcloud container clusters create my-cluster \
+  --zone us-central1-a \
+  --workload-pool=YOUR_PROJECT_ID.svc.id.goog \
+  --num-nodes=2
+
+Get credentials:
+
+gcloud container clusters get-credentials my-cluster \
+  --zone us-central1-a
+STEP 6️⃣ – Create Kubernetes Service Account
+kubectl create serviceaccount flask-ksa
+STEP 7️⃣ – Bind KSA to GSA (Workload Identity)
+
+Allow KSA to impersonate GSA:
+
+gcloud iam service-accounts add-iam-policy-binding \
+  flask-spanner-sa@YOUR_PROJECT_ID.iam.gserviceaccount.com \
+  --role roles/iam.workloadIdentityUser \
+  --member "serviceAccount:YOUR_PROJECT_ID.svc.id.goog[default/flask-ksa]"
+
+Annotate KSA:
+
+kubectl annotate serviceaccount flask-ksa \
+  iam.gke.io/gcp-service-account=flask-spanner-sa@YOUR_PROJECT_ID.iam.gserviceaccount.com
+
+Now your Flask pod securely authenticates to Spanner without keys 🔐
+
+STEP 8️⃣ – Flask Code (Cloud Spanner Connection)
+
+Install:
+
+pip install google-cloud-spanner
+
+Example:
+
+from google.cloud import spanner
+
+spanner_client = spanner.Client()
+instance = spanner_client.instance("my-instance")
+database = instance.database("my-database")
+
+No key file needed because of Workload Identity.
+
+STEP 9️⃣ – Dockerize & Push Images
+
+Push to:
+
+Either Google Container Registry
+
+Or Artifact Registry (recommended)
+
+Example:
+
+docker build -t gcr.io/YOUR_PROJECT_ID/flask-api .
+docker push gcr.io/YOUR_PROJECT_ID/flask-api
+
+docker build -t gcr.io/YOUR_PROJECT_ID/angular-app .
+docker push gcr.io/YOUR_PROJECT_ID/angular-app
+STEP 🔟 – Deploy Flask in GKE
+flask-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flask-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: flask-api
+  template:
+    metadata:
+      labels:
+        app: flask-api
+    spec:
+      serviceAccountName: flask-ksa
+      containers:
+      - name: flask-api
+        image: gcr.io/YOUR_PROJECT_ID/flask-api
+        ports:
+        - containerPort: 5000
+flask-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: flask-service
+spec:
+  type: ClusterIP
+  selector:
+    app: flask-api
+  ports:
+  - port: 80
+    targetPort: 5000
+STEP 1️⃣1️⃣ – Deploy Angular
+angular-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: angular-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: angular-app
+  template:
+    metadata:
+      labels:
+        app: angular-app
+    spec:
+      containers:
+      - name: angular-app
+        image: gcr.io/YOUR_PROJECT_ID/angular-app
+        ports:
+        - containerPort: 80
+angular-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: angular-service
+spec:
+  type: ClusterIP
+  selector:
+    app: angular-app
+  ports:
+  - port: 80
+    targetPort: 80
+STEP 1️⃣2️⃣ – Create Ingress (Single Public IP)
+ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: app-ingress
+spec:
+  defaultBackend:
+    service:
+      name: angular-service
+      port:
+        number: 80
+  rules:
+  - http:
+      paths:
+      - path: /api/*
+        pathType: Prefix
+        backend:
+          service:
+            name: flask-service
+            port:
+              number: 80
+
+Apply everything:
+
+kubectl apply -f .
+
+Get external IP:
+
+kubectl get ingress
+Angular Environment Config
+
+In production:
+
+export const environment = {
+  production: true,
+  apiUrl: '/api'
+};
+
+Now Angular calls:
+
+/api/users
+
+Ingress routes to Flask internally.
+
+🔐 Final IAM Summary
+Component	Role
+GSA (flask-spanner-sa)	roles/spanner.databaseUser
+GSA	roles/iam.workloadIdentityUser
+KSA	Annotated to GSA
+
+No service account keys used ✔
+Secure production setup ✔
+
+🚀 Final Architecture Components
+
+✅ GKE Cluster
+
+✅ Workload Identity
+
+✅ Flask API
+
+✅ Angular Frontend
+
+✅ Ingress
+
+✅ Cloud Spanner
+
+✅ IAM Role-based authentication

@@ -1,0 +1,249 @@
+Final Architecture
+User
+  ↓
+LoadBalancer Service
+  ↓
+Flask App (Deployment)
+  ↓
+MySQL (StatefulSet + PVC)
+
+So we only deploy:
+
+MySQL StatefulSet
+
+Flask Deployment
+
+Services
+
+📁 Project Structure
+voting-app/
+│
+├── app/
+│   ├── app.py
+│   ├── requirements.txt
+│   ├── Dockerfile
+│   └── templates/
+│       ├── index.html
+│       └── results.html
+│
+└── k8s/
+    ├── mysql-statefulset.yaml
+    ├── flask-deployment.yaml
+    └── flask-service.yaml
+🐍 1️⃣ Flask Application
+app.py
+from flask import Flask, render_template, request, redirect
+import mysql.connector
+
+app = Flask(__name__)
+
+def get_db_connection():
+    return mysql.connector.connect(
+        host="mysql",
+        user="root",
+        password="rootpassword",
+        database="votingdb"
+    )
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+@app.route("/vote", methods=["POST"])
+def vote():
+    vote_type = request.form["vote"]
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        INSERT INTO votes (type, count)
+        VALUES (%s, 1)
+        ON DUPLICATE KEY UPDATE count = count + 1
+    """, (vote_type,))
+    conn.commit()
+    cursor.close()
+    conn.close()
+    return redirect("/results")
+
+@app.route("/results")
+def results():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM votes")
+    rows = cursor.fetchall()
+    results = {row[0]: row[1] for row in rows}
+    cursor.close()
+    conn.close()
+    return render_template("results.html", results=results)
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)
+🖥 2️⃣ Frontend Templates
+templates/index.html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Vote for Animals or Plants</title>
+</head>
+<body>
+    <h1>Vote for Animals or Plants</h1>
+    <form method="POST" action="/vote">
+        <button name="vote" value="animal">Vote Animal</button>
+        <button name="vote" value="plant">Vote Plant</button>
+    </form>
+</body>
+</html>
+templates/results.html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Results</title>
+</head>
+<body>
+    <h1>Voting Results</h1>
+    <p>Animal Votes: {{ results.get('animal', 0) }}</p>
+    <p>Plant Votes: {{ results.get('plant', 0) }}</p>
+    <a href="/">Back</a>
+</body>
+</html>
+📦 3️⃣ requirements.txt
+Flask
+mysql-connector-python
+gunicorn
+🐳 4️⃣ Dockerfile
+FROM python:3.10-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+EXPOSE 5000
+
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "app:app"]
+🗄 5️⃣ MySQL StatefulSet (Persistent)
+mysql-statefulset.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+spec:
+  ports:
+    - port: 3306
+  clusterIP: None
+  selector:
+    app: mysql
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+spec:
+  serviceName: mysql
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+      - name: mysql
+        image: mysql:8.0
+        env:
+        - name: MYSQL_ROOT_PASSWORD
+          value: "rootpassword"
+        - name: MYSQL_DATABASE
+          value: "votingdb"
+        ports:
+        - containerPort: 3306
+        volumeMounts:
+        - name: mysql-storage
+          mountPath: /var/lib/mysql
+  volumeClaimTemplates:
+  - metadata:
+      name: mysql-storage
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 5Gi
+🚀 6️⃣ Flask Deployment
+flask-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flask-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: flask-app
+  template:
+    metadata:
+      labels:
+        app: flask-app
+    spec:
+      containers:
+      - name: flask
+        image: gcr.io/YOUR_PROJECT/flask-voting:v1
+        ports:
+        - containerPort: 5000
+🌍 7️⃣ Flask Service (External Access)
+flask-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: flask-service
+spec:
+  selector:
+    app: flask-app
+  ports:
+    - port: 80
+      targetPort: 5000
+  type: LoadBalancer
+
+This creates an external IP in GKE.
+
+🏁 Deployment Steps
+1️⃣ Build & Push Image
+docker build -t gcr.io/YOUR_PROJECT/flask-voting:v1 ./app
+docker push gcr.io/YOUR_PROJECT/flask-voting:v1
+2️⃣ Deploy to GKE
+kubectl apply -f k8s/mysql-statefulset.yaml
+kubectl apply -f k8s/flask-deployment.yaml
+kubectl apply -f k8s/flask-service.yaml
+3️⃣ Get External IP
+kubectl get svc flask-service
+
+Open:
+
+http://EXTERNAL-IP
+🧠 Production Improvements (Recommended)
+
+Add readiness probe
+
+Use Kubernetes Secret for DB password
+
+Use Ingress instead of LoadBalancer
+
+Add Horizontal Pod Autoscaler
+
+Add liveness probe
+
+🎯 Result
+
+You now have:
+
+Fully Flask-based application
+
+Persistent database
+
+Load-balanced web app
+
+Running entirely inside GKE
+
+Using only GCP services

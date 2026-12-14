@@ -1,0 +1,100 @@
+Data flow --> Apache beam sdk
+Data composer --> Airflow
+Dataproc  --> Apache Hadoop, Apache Spark, Apache Pig, and Apache Hive
+
+-> It supports only batch processing
+->Some use cases for Dataproc include fraud detection, real-time AI, IoT data analytics, and log data processing
+->It's designed to be fast, easy to use, and low cost. Dataproc can be used for a variety of purposes, including:
+Data lake modernization
+ETL
+Secure data science
+Applying open source tools, algorithms, and programming languages to cloud-scale datasets
+
+Data Flow
+
+->It supports only java,python and go language
+-> It supports both batch and streaming process
+
+Shuffles services-> these are backups to workers. if worker goes down it will make sure the job to run without fail
+Runner V2-> it make worker and shuffle as a package and give more reliable. it also allow bot horzontal and vertical scaling. it also a multipipeline
+
+Data Composer
+
+->You can schedule the pipelines without any external service
+=========
+
+DataProc  (bigdata as a managed service)  (53065086)
+
+->if operation issue check dataproc console
+-> for data plane related issues like yarn, node manager check cloud logging
+->spaark-default.cong file contains sparx event logs
+-> event logs are collected only if you run with job-id
+-> if cx enable the cx metrix you will find spark logs in cloud logging(vm-> cx metrix-> spark metrix)
+
+if cluster creation failed due to Cx code you can collect tarball. but if it fails due to GKE quota/network you can't get tarball file but you can get gcs path for some of the logs.
+
+- for driver logs(spark job)
+
+- logs->google-dataproc-job->job->tar->jobid-> driver.log
+
+- any issues during cluster creation check the node-startup file
+- any issue like taking long time to create cluster check the summary.txt file which contains yarn and hdfs
+
+The root is what contains all the files in the file system. In the tarball(fe53de21-6b9b-453d-9e52-a42a03e20912-diagnostic/item-classification-high-memory-cluster-m/system/df.log), the utilization was at 91%.
+
+I go ahead to explain that the space they are seeing or claim to be free is not actual disk space
+
+>>> udev that is at 0% is not a partition on the hard disk:
+
+https://superuser.com/questions/675568/shrink-or-delete-udev-partition-in-ubuntuhttps://cx-
+
+ 
+
+internal.corp.google.com/casestory/search/53065086#0D5Kf00002zowbyKAA
+
+>> The file system /dev/sda1 is mounted on / .
+
+Files in linux are stored in the root directory.
+
+>> If you read the linked playbook:
+
+https://g3doc.corp.google.com/company/gfw/support/cloud/playbooks/dataproc/jupyter_504_error.md#disk-and-memory you can see that the path is /home/jupyter. This is still under / meaning that Jupyter is hosted on /dev/sda1.
+
+
+=====
+
+Big Data-> it has many layers
+1.Storage
+2.proceesing
+3.testing
+4.visualization
+5.DS,ML,AI
+6.scheduling
+
+2002-> Google file system -> to distribute the data
+2004-> Google map reduce-> to process the data
+2005-2006-> hadoop was invented by deck as open source in apacns software foundation---->
+1.HDFS as(GFS)
+2.MR as (GMP)
+
+-obstraction of mapreduce componenets are
+1.hive
+2.pig
+3.scoobe(RDBMS->hadoop)
+4.oozie(scheduler
+
+-database for hadoop is hbase and hdfs
+- mapreduce,pig and hive is used to process the data
+-hive is a query engine(sql)
+- scoobe and flume(only incoming data) is a datapipeline to bring data to inside hadoop and outside
+==========
+
+gs://dataproc-staging-us-central1-751345403071-glav8b0p/google-cloud-dataproc-metainfo/a2db9753-691c-49b8-8b5d-8639b8ec9421/1409d397-ff62-42e1-9700-ac9eb214e663/diagnostic.tar.gz
+
+gs://dataproc-staging-us-central1-751345403071-glav8b0p/google-cloud-dataproc-metainfo/a2db9753-691c-49b8-8b5d-8639b8ec9421/1409d397-ff62-42e1-9700-ac9eb214e663/output
+
+=======
+
+Spark jobs
+
+-> when yoou submit a job it also have a yarn application id

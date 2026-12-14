@@ -1,0 +1,129 @@
+1️⃣ Create a Cloud Spanner instance
+
+Using gcloud CLI
+
+gcloud spanner instances create flask-demo-instance \
+  --config=regional-us-central1 \
+  --description="Flask Demo Instance" \
+  --nodes=1
+
+Create a database:
+
+gcloud spanner databases create userdb \
+  --instance=flask-demo-instance
+2️⃣ Create a table
+
+Run this command:
+
+gcloud spanner databases ddl update userdb \
+--instance=flask-demo-instance \
+--ddl="CREATE TABLE users (
+  user_id STRING(36) NOT NULL,
+  name STRING(100),
+  email STRING(100)
+) PRIMARY KEY (user_id)"
+3️⃣ Install Python dependencies
+
+Create a project folder:
+
+mkdir flask-spanner-demo
+cd flask-spanner-demo
+
+Install libraries:
+
+pip install flask google-cloud-spanner
+4️⃣ Flask application
+
+Create app.py
+
+from flask import Flask, request, render_template
+from google.cloud import spanner
+import uuid
+
+app = Flask(__name__)
+
+INSTANCE_ID = "flask-demo-instance"
+DATABASE_ID = "userdb"
+
+spanner_client = spanner.Client()
+instance = spanner_client.instance(INSTANCE_ID)
+database = instance.database(DATABASE_ID)
+
+@app.route("/", methods=["GET", "POST"])
+def index():
+    if request.method == "POST":
+        name = request.form["name"]
+        email = request.form["email"]
+        user_id = str(uuid.uuid4())
+
+        with database.batch() as batch:
+            batch.insert(
+                table="users",
+                columns=("user_id", "name", "email"),
+                values=[(user_id, name, email)]
+            )
+
+        return "User stored successfully!"
+
+    return render_template("form.html")
+
+if __name__ == "__main__":
+    app.run(debug=True)
+5️⃣ Create HTML form
+
+Create a templates folder.
+
+templates/form.html
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>User Form</title>
+</head>
+<body>
+
+<h2>Enter User Details</h2>
+
+<form method="POST">
+  Name:<br>
+  <input type="text" name="name"><br><br>
+
+  Email:<br>
+  <input type="email" name="email"><br><br>
+
+  <input type="submit" value="Submit">
+</form>
+
+</body>
+</html>
+6️⃣ Authenticate locally
+
+Run:
+
+gcloud auth application-default login
+
+This allows the Flask app to access Cloud Spanner.
+7️⃣ Run the Flask app
+python app.py
+
+Open browser:
+
+http://127.0.0.1:5000
+
+Enter name + email → it will store in Spanner.
+
+8️⃣ Verify data
+
+Run query:
+
+gcloud spanner databases execute-sql userdb \
+--instance=flask-demo-instance \
+--sql="SELECT * FROM users"
+
+✅ Architecture
+
+Browser
+   ↓
+Flask App (Local)
+   ↓
+Google Cloud Spanner

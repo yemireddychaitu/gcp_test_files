@@ -1,0 +1,109 @@
+Key Angular Concepts:
+Components:
+
+Angular applications are built using components. A component controls a part of the UI, handles user interactions, and communicates with other components or services.
+Decorator: The @Component decorator is used to define a component, including its template, styles, and selector.
+Lifecycle Hooks: Angular components go through a series of lifecycle events. For example, ngOnInit, ngOnChanges, ngOnDestroy.
+
+Directives:
+
+Directives are used to add behavior to DOM elements. There are three types: Structural Directives (like *ngIf, *ngFor), Attribute Directives (like ngClass, ngStyle), and Custom Directives.
+
+Services and Dependency Injection (DI):
+
+Services are classes that provide data or business logic to components.
+Dependency Injection is a design pattern used in Angular to inject services into components, making the app more modular and testable.
+Modules:
+
+An Angular application is divided into modules, each serving a specific purpose (e.g., a feature module, app module).
+Modules help organize and encapsulate code for easier maintenance.
+Routing:
+
+The Router is used to navigate between different views in the application. Routing in Angular involves configuring routes and defining path-to-component mapping.
+Observables and RxJS:
+
+Angular relies heavily on Observables (from the RxJS library) for asynchronous programming.
+Operators like map, filter, mergeMap, and catchError are used to transform, combine, or handle errors in data streams.
+Forms:
+
+Angular provides two approaches for working with forms: Template-driven forms and Reactive forms.
+Reactive forms provide more flexibility and scalability for complex form logic, while template-driven forms are simpler for basic scenarios.
+Change Detection:
+
+Angular uses Change Detection to update the view whenever the model (data) changes.
+There are two strategies for change detection: Default and OnPush.
+Pipes:
+
+Pipes are used to transform data in templates. Common built-in pipes include DatePipe, CurrencyPipe, UpperCasePipe.
+You can also create custom pipes for specific transformations.
+Angular CLI:
+
+Angular provides the CLI (Command Line Interface) tool to generate components, services, modules, and more. It helps with testing, building, and deploying Angular applications.
+Interview Questions:
+Basic Level:
+What is Angular, and how does it differ from other frameworks?
+
+Answer: Angular is a front-end web development framework built by Google. It’s based on TypeScript, offers two-way data binding, dependency injection, and a component-based architecture. It is suitable for building large-scale, maintainable web applications.
+Explain the concept of two-way data binding in Angular.
+
+Answer: Two-way data binding allows synchronization between the model and view. When the data in the model changes, the view reflects those changes, and when the user updates the view, the model is updated as well (using the ngModel directive).
+What are the differences between ngIf and ngSwitch?
+
+Answer:
+ngIf: Used to conditionally add or remove an element from the DOM based on a boolean condition.
+ngSwitch: Used to switch between multiple templates based on a given condition (similar to a switch statement).
+What is the purpose of ngOnInit?
+
+Answer: ngOnInit is a lifecycle hook called after the constructor of a component is executed. It’s used to perform initialization logic, such as fetching data from a service.
+What is the difference between local and global services in Angular?
+
+Answer:
+Global services are provided in the root module (or globally), making them available throughout the application.
+Local services are provided in specific components or feature modules, limiting their scope.
+Intermediate Level:
+What are Angular directives, and what are the types of directives in Angular?
+
+Answer: Directives are used to manipulate DOM elements. Types of directives include:
+Structural Directives: *ngIf, *ngFor (change the structure of the DOM).
+Attribute Directives: ngClass, ngStyle (change the appearance or behavior of an element).
+Custom Directives: User-defined to add behavior to DOM elements.
+Explain dependency injection (DI) in Angular.
+
+Answer: DI is a design pattern in which dependencies (services) are injected into components or other services instead of having them create the dependencies themselves. Angular uses a hierarchical injector system to provide dependencies at the component, module, or root level.
+What is RxJS, and how is it used in Angular?
+
+Answer: RxJS is a reactive programming library used to work with asynchronous data streams. Angular uses Observables (provided by RxJS) for handling asynchronous operations like HTTP requests. Operators like map, filter, mergeMap help manipulate streams of data.
+Explain Lazy Loading in Angular.
+
+Answer: Lazy loading is a technique used to load parts of the application (modules) only when they are needed, instead of loading the entire application at once. It improves the app's performance by reducing the initial load time.
+What are Angular modules, and why are they important?
+
+Answer: An Angular module (@NgModule) is a container for components, services, directives, and pipes. It helps organize the application into logical units, making it easier to manage, scale, and maintain.
+Advanced Level:
+How does change detection work in Angular?
+
+Answer: Angular’s change detection is responsible for tracking changes in the data model and updating the DOM accordingly. Angular uses a tree of components and checks the bindings for each component. Change detection strategies include Default (checked on every event) and OnPush (checked only when input properties change).
+What is Angular’s Zone.js, and how does it relate to change detection?
+
+Answer: Zone.js is a library used by Angular to track asynchronous operations (like HTTP requests or timers). It helps Angular know when to trigger change detection after async operations, ensuring the UI reflects the latest data.
+What is the difference between template-driven forms and reactive forms in Angular?
+
+Answer:
+Template-driven forms: Forms are created using directives in the template. They are simpler and more declarative but offer less flexibility for complex form logic.
+Reactive forms: Forms are created using FormGroup and FormControl in the component class. They offer more control, better validation, and scalability for complex forms.
+How do you handle errors in Angular when making HTTP requests?
+
+Answer: You can handle errors in HTTP requests using the catchError operator from RxJS. It allows you to catch and handle errors, such as showing an error message or retrying the request.
+typescript
+Copy
+this.http.get(url).pipe(
+  catchError(error => {
+    console.error('Error:', error);
+    return throwError(error);
+  })
+);
+What is the difference between ngOnChanges and ngDoCheck?
+
+Answer:
+ngOnChanges: Called when an input property changes in the component.
+ngDoCheck: Called during every change detection cycle, regardless of changes to input properties. It’s used for custom change detection logic.

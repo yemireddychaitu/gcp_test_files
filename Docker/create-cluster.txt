@@ -1,0 +1,34 @@
+gcloud iam service-accounts create gke-node-sa \
+  --display-name "GKE Node Service Account"
+
+gcloud projects add-iam-policy-binding cts13-yemireddyc \
+  --member="serviceAccount:gke-node-sa@cts13-yemireddyc.iam.gserviceaccount.com" \
+  --role="roles/container.nodeServiceAccount"
+
+gcloud projects add-iam-policy-binding cts13-yemireddyc \
+  --member="serviceAccount:gke-node-sa@cts13-yemireddyc.iam.gserviceaccount.com" \
+  --role="roles/logging.logWriter"
+
+gcloud projects add-iam-policy-binding cts13-yemireddyc \
+  --member="serviceAccount:gke-node-sa@cts13-yemireddyc.iam.gserviceaccount.com" \
+  --role="roles/monitoring.metricWriter"
+
+  gcloud container clusters create internal-cluster \
+  --region us-central1 \
+  --network default \
+  --subnetwork default \
+  --num-nodes 2 \
+  --service-account gke-node-sa@cts13-yemireddyc.iam.gserviceaccount.com
+
+  gcloud projects add-iam-policy-binding cts13-yemireddyc \
+  --member="serviceAccount:gke-node-sa@cts13-yemireddyc.iam.gserviceaccount.com" \
+  --role="roles/artifactregistry.reader"
+
+
+  kubectl port-forward deployment/angular-frontend 8080:80
+
+
+  gcloud compute firewall-rules create allow-http \
+  --allow tcp:80 \
+  --target-tags internal-cluster \
+  --description "Allow HTTP traffic to nodes"

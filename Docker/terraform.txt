@@ -1,0 +1,442 @@
+Create SA
+name: tf-sa
+done
+==
+Create key
+-> select SA
+-> click on Keys tab
+-> Add key-> create new key-> json-> ok-> thw key gets downloaded(keys-tf.json--> rename)
+-> upload these keys near the terraform files
+
+=========
+
+created customroles and added user to these roles using iam binding
+
+===============================
+
+IAM
+
+An IAM policy is the complete set of permissions assigned to a resource. It defines who (principals) has what access (roles) to which resource. It's a collection of bindings.
+
+Each GCP resource (like a project, bucket, or VM) can have one IAM policy. The policy is expressed as a JSON or YAML document.
+
+Example:
+
+json
+
+{
+  "bindings": [
+    {
+      "role": "roles/viewer",
+      "members": ["user:alice@example.com"]
+    },
+    {
+      "role": "roles/editor",
+      "members": ["group:devs@example.com"]
+    }
+  ]
+}
+🔗 2. IAM Binding
+An IAM binding is a single entry within an IAM policy. It associates: A role (like roles/viewer, roles/editor) With one or more members (like users, groups, service accounts)
+
+So, a binding answers: "Who gets this role?"
+
+In the example above, the first binding is:
+
+json
+{
+  "role": "roles/viewer",
+  "members": ["user:alice@example.com"]
+}
+
+Summary:
+Concept	Definition	Scope	Contains
+IAM Policy ->	Multiple bindings
+IAM Binding	->	Role + Members
+
+Analogy:
+Think of a policy as a permissions document, and bindings as lines within that document that specify who gets what
+
+Privillages Access Managed  (PAM): IT is used to to grant the access temporarly, just-in time to a specific user. It will rovoke the access automatically for a set of duration (IT does not support basic role)
+
+====================
+
+
+
+
+=======================================================
+
+VPN-> virtual private network
+
+Cloud VPN is specifically designed to:
+Connect your on-premises network (e.g., a data center or local office network)
+To a VPC network in GCP over a secure, encrypted tunnel
+
+So that on-prem machines can access GCP VMs privately, using internal IPs
+Think of it as a site-to-cloud VPN — it behaves as if your on-prem machines and GCP VMs are on the same internal network
+
+==================================
+
+Subnet:
+
+Removing an external IP makes a VM less exposed, but putting it in a private subnet ensures it’s isolated, compliant, and secure by design — which is crucial in production environments
+
+No, you cannot attach firewall rules directly to a subnet in Google Cloud. They are not applied directly to subnets, unlike in some other cloud platforms like AWS (with security groups per subnet)
+
+Google Cloud uses a global, distributed VPC model. Subnets are regional, but firewall rules are applied centrally across the network. This gives GCP more flexibility but can be unintuitive if you're coming from AWS or Azure
+
+In order create a private instance in the subnet make sure that the external IP files was none.
+
+===================================
+
+- Use Case for Shared VPC
+You want centralized network control (e.g., firewalls, subnets, NAT, Cloud VPN, etc.)
+
+Your security team owns the network (host project), while app teams deploy workloads in service projects
+
+All VMs need to talk over internal IPs — across projects — as if they’re in the same VPC
+
+- VPC Peering Is Still Needed If:
+You have two separate VPCs (even in the same project) that are not part of a Shared VPC setup
+
+Because in GCP, VPCs are fully isolated — no implicit routing between them
+
+VPC peering allows explicit communication between any two VPCs, whether in the same or different projects
+
+========================================================
+
+Firewall rules: These are present at the VPC level where Firewall policies were at organization level.
+
+Serverless VPC Access = the bridge/routing mechanism that enables serverless ➝ VPC path.
+
+Firewall rules = the security gatekeepers that allow or deny specific traffic, including connector traffic.
+
+The priority is validated seperatly to ingress and egress rules. They don't override each other but the same type can override based on the priority
+
+Direction: EGRESS
+Action: ALLOW
+Target: web-vm (tag: "web-server")
+Destination Range: 0.0.0.0/0
+Protocol/Port: TCP:80
+Priority: 1000
+✅ Meaning:
+This rule explicitly allows your VM (tagged "web-server") to send outbound traffic on TCP port 80 (HTTP) to any destination (i.e., the entire internet). We use this rule if we want VM to connect to the public internet. So that you can install public packages
+
+resource "google_compute_firewall" "allow_icmp" {
+  name    = "allow-icmp-to-subnet"
+  network = "default"  # Change this to your VPC network name
+
+  direction = "INGRESS"
+  priority  = 1000
+
+  source_ranges = ["10.10.0.0/24"]  # Source IP range (can be limited if needed)
+  target_tags   = ["icmp-allowed"]  # Use this tag on VMs you want to allow
+
+  allows {
+    protocol = "icmp"
+  }
+
+  description = "Allow ICMP (ping) to VMs in 10.10.0.0/24 subnet"
+}
+
+--> attach the tag "icmp-allowed" on a vm-1 so that the vm in the subnet range ["10.10.0.0/24"] can ping the vm-1 but vm-1 can not ping the vm's in that subnet range
+
+after running the gcloud auth login able to ssh using the tunnel
+
+gcloud compute ssh --zone "us-west1-c" "vm-3-testing-vpc" --tunnel-through-iap --yemireddyc"
+
+
+gcloud compute instances describe vm-4-testing-vpc --zone="us-west1-c" --format="get(serviceAccounts[0].scopes)"
+
+There must be a firewall rule in place that:
+
+Allows TCP:22 (SSH) from source IP range 35.235.240.0/20 (Google IAP tunnel IPs)
+
+Targets vm-1 via network tag or service account
+
+
+Your identification has been saved in /home/project/.ssh/google_compute_engine
+Your public key has been saved in /home/project/.ssh/google_compute_engine.pub
+The key fingerprint is:
+SHA256:tR5utHr7CWc6U+m+V7u2aPWodfghjkkkkkjbvvbnpnpUt2c project@vm-1-testing-vpc
+The key's randomart image is:
+
+ERROR: (gcloud.compute.ssh) Could not fetch resource:
+ - Request had insufficient authentication scopes.
+
+
+ =======
+
+ Limitations:
+
+ --> Ensure that the combination of subnet name and region name is unique across different VPCs. For instance, if 'vpc-1' has 'subnet-1' in 'us-central1', attempting to create 'subnet-1' in a different VPC within the same 'us-central1' region will result in an error.
+ -> It is not a good idea to include the firwall rules in the module because for different project we have different kind of requirement and based on requirement you can create the resource directly in that project
+
+ ===========
+
+ TERRAFORM
+
+-> Initially I have a composer module and VM modelu then I performed the terraform init and plan later I removed the composer module and I tried running the terraform plan then it will ask for the composer module, Temporarily you can remove the module.composer from the state file but this will not destryo the Environment on the project which will cause conflict while creating the same Environment again. So you should destroy it properly and then you need to remove the Composer module this will destroy the Environment in the project.
+
+terraform state rm module.composer -> used to remove the module Temporarily from the state file but the resource in the project was not removed
+terraform destroy -target=google_compute_instance.vm_1
+
+terraform destroy -target=module.composer-> it will destroy the resource permanently from the project
+terraform destroy -target=google_compute_instance.vm_1
+
+-> After running the destroy you can remove the module or resource from the .tf file. IF you do not remove then when you run the terraform apply it will again deploy the resource.
+
+-> If you delete the VM diretly from the console which was created using the terraform and then if you apply the terraform plan then 
+Terraform thinks it should exist (based on state)
+But it doesn't actually exist in the real world (GCP)
+This is called "drift"
+To fix the drift, Terraform plans to recreate the missing VM
+
+-> To import resource from the gcp project to the terraform state file please follow the below steps:
+
+1. Write .tf block	Define google_compute_instance manually
+2. Init Terraform	terraform init
+3. Import resource	terraform import google_compute_instance.vm_1 projects/PROJECT/zones/ZONE/instances/VM_NAME
+4. Inspect state	terraform plan or terraform state show
+5. Update code to match	Manually sync fields if needed
+
+terraform import <RESOURCE_TYPE>.<NAME> <GCP_RESOURCE_ID>  -> resource id 
+terraform import google_compute_instance.vm_1 projects/cts13-yemireddyc/zones/asia-east2-a/instances/sample-instance-from-tf-1
+
+-> terraform import google_compute_instance.vm_1 projects/cts13-yemireddyc/zones/asia-northeast1-a/instances/sample-instance-from-tf-2
+
+-> Remote backend: if the terraform file is present in local it causes the descrepancies and it also can not be used by whole team. So in order to avoid these issue the terraform state file has to be stored remotly in the GCS. Also we can use Soft delete policy to restore the file if any deletion of this files occurs accedently.
+
+Command to create a new workspace
+#terraform workspace new dev
+
+This will create a new folder with the name terraform.tfstate.d-> under this it will create a folder called dev
+In order to switch the workspace to dev use the below command
+
+#terraform workspace select dev
+#terraform workspace show -> used to show the workspace that we are currently in
+#terraform apply -var-file=prod.tfvars
+======================
+
+Load balancer
+
+-> first create a instance template-> create a instance group -> create backend from instance group or NEG (network Endpoint group) -> create a front end -> map the path and host in routing rules -> create a Load balancer
+-> Attach the Lb IP address to the DNS 
+-> To delete it properly first delete the backend service-> instance group -> instance template
+
+====
+
+IAP
+
+->It is used to allow only authorized users to login
+IAP only supports:
+HTTP(S) external load balancers (global or regional)
+App Engine, Cloud Run, Cloud Functions
+Some GKE endpoints via external HTTP(S) load balancer
+
+IAP- Identity-Aware-Proxy
+
+From your local machine (outside GCP) — even if the VM has an internal IP — you can’t SSH directly.
+
+Even though internal IP SSH works inside GCP or with VPN, IAP is the only method that lets you SSH from your local machine Into a VM with no external IP Without setting up a bastion or VPN While using IAM to control access
+
+====
+
+VPC Service Controls: 
+
+it will allow you to allow define security perimeters around GCP services, so that:
+Only resources within your trusted VPC networks can access those services.
+Even if someone gets access to a service account or API key, they can’t exfiltrate data outside the perimeter.
+
+===
+
+VPC Peering 
+
+-> used to connect two different VPCs and subnets resources in different region in same project or different project
+-> Private, internal GCP-to-GCP network connection
+-> GCP → GCP only (in same or different projects)
+-> No – CIDRs must not overlap
+-> lower latency
+
+===
+
+Cloud VPN
+
+-> GCP ↔ On-premises OR GCP ↔ GCP (via internet)
+-> Internet-based (but encrypted via IPsec)
+-> overlapping CIDRs supported with custom routing
+-> higher latency
+
+====
+
+private service connect 
+
+-> you can connect to google services or third party services by using this
+-> we can create attachment from the below target
+Load Balancer
+Secure Web Proxy
+-> it will create a "Service attachment" by using this we need  to connect to the enpoints 
+
+
+=======
+
+Securith best practices -> Use the private VPC and firwall rules , IAM, VPC Service Controls(for advance level), Allow only authenticated users with Identity-Aware Proxy (IAP)
+Optimizations techniques -> Use autoscaling
+
+can I get the clear steps on how to perform the above platform Engineer role. like create a sample flask application and then create VPC, and create a instance template ands  deploy MIG and load balancer  in the vpc  then deploy the application also create a DNS to the LB. Also create IAM SA and provide only required roles
+
+Finally I need a application that need to be scalable and secured 
+
+====
+
+What is cloud?
+
+Cloud is a third party datacenter where you can pay as per the use which is Highly available across the world
+
+What is cloud computing?
+
+It is a on demand availabilty of computer system resources where you can buy storage, database computing servers and so on
+
+Service models present in cloud computing?
+
+SAAS (software AS a Service)
+PAAS (platform AS a Service)
+IAAS (Infrastructure AS a Service) -> server,VM, storage, network and operating system
+
+Types of cloud deployment model?
+
+4
+1. public
+2. private
+3. hybrid
+4. community
+
+benefits of cloud computing?
+
+-> reduce the cost
+-> automatic updates
+->scalable
+->data back up
+
+google cloud hosting?
+shielded vm?
+
+what is vpc?
+
+it is a virtual private cloud which can provide network to the resources in the project
+
+in different cloud providers you have to create a two vpcs for two different regions but in gcp one vpc with different subnet is enough
+
+=======
+
+CICD implementation
+
+-> we use the github repo as the source code repository and the target platform the cloud run/ compute engine
+-> we have used the github action to perform the continuous integration, if user commit a code on any of the branch this will automatically trigger the pipeline
+-> where the pipeline will create a docker image and then push it to the Artifac Registry
+-> in the next step it will deploy th image to the cloud run with the latest image version 
+-> we used the yaml scrip to write these pipelines
+
+-> I have a very good explore to the devops pipeline from the scratch
+
+======
+
+Cloud run
+
+https://services.google.com/fh/files/misc/serverless_networking_guide.pdf
+
+==
+
+VPC resources are those resources that either live within your VPC network or are connected to it, such as:
+
+Compute Engine (VMs)
+Cloud Load Balancers
+Cloud SQL
+Cloud Memorystore
+GKE (Kubernetes Engine)
+Cloud VPN/Interconnect
+Cloud Router
+Private Google Access
+VPC Peering
+Cloud spanner
+
+========
+
+
+Here’s a summary of the key GCP resources that cannot be created directly inside a VPC:
+
+Global Resources:
+Cloud Storage Buckets
+BigQuery
+Cloud Pub/Sub
+Cloud Identity and IAM
+Cloud Interconnect
+Global Load Balancers (HTTP(S), TCP/UDP)
+Cloud DNS (if not private)
+Serverless Services:
+Cloud Functions
+Cloud Run
+App Engine
+Global Networking:
+Cloud Load Balancer
+Cloud CDN
+Specialized Services:
+Cloud Monitoring
+Cloud Logging
+Cloud Trace
+Cloud Profiler
+Cloud Scheduler
+Cloud Tasks
+External Resources:
+Third-party services in the Google Cloud Marketplace
+
+These resources operate across GCP globally or at a service-specific level, and their management and configuration are not dependent on a VPC. However, many of these services can interact with or be secured via resources inside a VPC (e.g., Cloud Functions, App Engine, or Cloud Run can connect to a VPC if required).
+
+==
+
+Terraform:
+
+1. expalin how Terraform handles state what are the common state-related issues and how do you mitigate them?
+
+Terraform uses state to map real-world infrastructure to the configuration you write
+Terraform relies on state to track infrastructure. State issues typically come from drift, concurrency problems, corruption, or secrets being exposed. These can be mitigated by using remote backends, state locking, versioning, proper IAM, and following IaC discipline.
+
+2. what is Terraform cloud and when would you use it over remote backends like GCS
+
+Terraform Cloud is a full platform for collaborative Infrastructure-as-Code, offering remote execution, governance, policy enforcement, private registries, cost estimation, and secure state management.
+
+GCS backend is only state storage (similar to S3 or Azure Blob), requiring you to build everything else around it (CI/CD, IAM, policies, etc.)
+
+3. you need to create 50 projects with identical baseline policy how do you automate this using terraform
+
+1.1Create a Terraform module that represents a “project with baseline policies.”
+1.2Parameterize anything that varies (project name, billing account, folder, labels, etc.)
+1.3Use for_each with a map of project names to automatically create 50 projects.
+1.4Apply IAM/baseline policies inside the module so they get applied consistently.
+
+4. how do you manage secretes in terraform
+
+avoid putting raw secrets in:
+Variables
+Resource arguments
+Outputs
+
+Use sensitive = true to Mask Secrets in Plan & Output
+
+example:
+variable "client_secret" {
+  type      = string
+  sensitive = true
+}
+
+
+Use Environment Variables in CI/CD (NOT variables.tf)
+
+export TF_VAR_client_secret=$(gcloud secrets versions access latest --secret=my-client-secret)
+
+
+
+
+
+
+

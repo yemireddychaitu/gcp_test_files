@@ -1,0 +1,224 @@
+gcloud container clusters create hello-private-cluster \
+  --zone us-central1-a \
+  --enable-private-nodes \
+  --enable-ip-alias \
+  --enable-private-endpoint \
+  --master-ipv4-cidr 172.16.0.0/28 \
+  --num-nodes 2
+=====
+
+Architecture Overview
+
+GKE private cluster
+
+2 nodes
+
+Flask app in a Deployment
+
+Exposed via Internal LoadBalancer (private cluster compatible)
+
+1️⃣ Python Flask Application
+
+Create file: app.py
+
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.route("/")
+def hello():
+    return "Hello"
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8080)
+
+2️⃣ Requirements File
+
+Create requirements.txt
+
+flask==3.0.0
+gunicorn==21.2.0
+
+3️⃣ Dockerfile
+
+Create Dockerfile
+
+FROM python:3.11-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY app.py .
+
+EXPOSE 8080
+
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "app:app"]
+
+4️⃣ Build & Push Image to Artifact Registry
+
+Enable required APIs:
+
+gcloud services enable container.googleapis.com artifactregistry.googleapis.com
+
+
+Create Artifact Registry repo:
+
+gcloud artifacts repositories create flask-repo \
+  --repository-format=docker \
+  --location=us-central1
+
+
+Configure Docker auth:
+
+gcloud auth configure-docker us-central1-docker.pkg.dev
+
+
+Build and push:
+
+PROJECT_ID=$(gcloud config get-value project)
+
+docker build -t us-central1-docker.pkg.dev/$PROJECT_ID/flask-repo/hello-app:v1 .
+docker push us-central1-docker.pkg.dev/$PROJECT_ID/flask-repo/hello-app:v1
+
+5️⃣ Create Private GKE Cluster (2 Nodes)
+gcloud container clusters create hello-private-cluster \
+  --zone us-central1-a \
+  --enable-private-nodes \
+  --enable-private-endpoint \
+  --master-ipv4-cidr 172.16.0.0/28 \
+  --num-nodes 2
+
+
+Get credentials:
+
+gcloud container clusters get-credentials hello-private-cluster \
+  --zone us-central1-a
+
+6️⃣ Kubernetes Deployment YAML
+
+Create deployment.yaml
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-deployment
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hello
+  template:
+    metadata:
+      labels:
+        app: hello
+    spec:
+      containers:
+      - name: hello-container
+        image: us-central1-docker.pkg.dev/PROJECT_ID/flask-repo/hello-app:v1
+        ports:
+        - containerPort: 8080
+
+
+⚠ Replace PROJECT_ID with your real project ID.
+
+Apply:
+
+kubectl apply -f deployment.yaml
+
+7️⃣ Service (Internal Load Balancer for Private Cluster)
+
+Create service.yaml
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-service
+  annotations:
+    cloud.google.com/load-balancer-type: "Internal"
+spec:
+  type: LoadBalancer
+  selector:
+    app: hello
+  ports:
+  - port: 80
+    targetPort: 8080
+
+
+Apply:
+
+kubectl apply -f service.yaml
+
+8️⃣ Verify
+
+Check pods:
+
+kubectl get pods
+
+
+Check service:
+
+kubectl get svc
+
+
+You’ll see an internal IP.
+
+Since this is a private cluster, you must:
+
+Access from a VM in same VPC
+OR
+
+Use port forwarding:
+
+kubectl port-forward svc/hello-service 8080:80
+
+
+Then open:
+
+http://localhost:8080
+
+
+You should see:
+
+Hello
+
+🧱 Final Folder Structure
+hello-app/
+│
+├── app.py
+├── requirements.txt
+├── Dockerfile
+├── deployment.yaml
+└── service.yaml
+
+🎯 What You Now Have
+
+Private GKE cluster (2 nodes)
+
+Flask app deployed
+
+2 pod replicas
+
+Internal LoadBalancer
+
+Secure private networking
+
+If you'd like, I can next show you:
+
+🔐 How to expose it via Ingress (internal/external)
+
+🚀 How to automate via GitHub Actions
+
+📦 How to use Terraform instead of gcloud
+
+🔒 How to restrict traffic with NetworkPolicy
+
+========
+
+us-central1-docker.pkg.dev/cts13-yemireddyc/github/myfimage:d9566e30b8b8e5726c94afcc931e14d083857d0d
+
+us-central1-docker.pkg.dev/cts13-yemireddyc/flask-repo/hello-app:v1
+
+docker push us-central1-docker.pkg.dev/cts13-yemireddyc/flask-repo/hello-app:v1
+

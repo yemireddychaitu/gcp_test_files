@@ -1,0 +1,3 @@
+https://blog.kubekode.org/setup-and-install-jenkins-on-gcp-vm
+
+link to create a gcp instance and install jenkins

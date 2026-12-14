@@ -1,0 +1,30 @@
+Gitlab:
+
+https://iam.googleapis.com/projects/751345403071/locations/global/workloadIdentityPools/devops-pool/providers/gitlab-provider
+
+
+gcloud iam service-accounts add-iam-policy-binding github-actions@cts13-yemireddyc.iam.gserviceaccount.com \
+  --role="roles/iam.workloadIdentityUser" \
+  --member="principalSet://iam.googleapis.com/projects/751345403071/locations/global/workloadIdentityPools/devops-pool/attribute.repository/devops2591714/cloudrun-cicd"
+
+  GCP_PROJECT_ID	cts13-yemireddyc
+  
+GCP_PROJECT_NUMBER	751345403071
+
+GCP_REGION	us-central1
+
+CLOUD_RUN_SERVICE	cr-gitlab
+
+ARTIFACT_REGISTRY_REPO	gitlab-ar
+
+IMAGE_NAME	myfimage
+
+WORKLOAD_IDENTITY_POOL	e.g., gitlab-pool
+WORKLOAD_IDENTITY_PROVIDER	e.g., gitlab-provider
+SERVICE_ACCOUNT_EMAIL	gitlab-deployer@<PROJECT_ID>.iam.gserviceaccount.com
+
+us-central1-docker.pkg.dev/cts13-yemireddyc/gitlab-ar
+
+$GCP_REGION-docker.pkg.dev/$GCP_PROJECT_ID/$ARTIFACT_REGISTRY_REPO/$IMAGE_NAME:$IMAGE_TAG
+
+projects/$GCP_PROJECT_NUMBER/locations/global/workloadIdentityPools/$WORKLOAD_IDENTITY_POOL/providers/$WORKLOAD_IDENTITY_PROVIDER"

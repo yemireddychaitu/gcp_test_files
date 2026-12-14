@@ -1,0 +1,177 @@
+1. Prerequisites
+
+Make sure you have:
+
+A GCP project (via Google Cloud Platform)
+Enabled Cloud Spanner API
+Installed:
+Python (3.8+)
+pip
+gcloud CLI
+
+Login:
+
+gcloud auth application-default login
+🏗️ 2. Create Spanner Instance, Database & Table
+Create instance
+gcloud spanner instances create test-instance \
+    --config=regional-us-central1 \
+    --description="Test Instance" \
+    --nodes=1
+Create database
+gcloud spanner databases create test-db \
+    --instance=test-instance
+Create table
+CREATE TABLE Users (
+    user_id STRING(36) NOT NULL,
+    name STRING(100),
+    email STRING(100)
+) PRIMARY KEY(user_id);
+
+Run via:
+
+gcloud spanner databases ddl update test-db \
+--instance=test-instance \
+--ddl='CREATE TABLE Users (user_id STRING(36) NOT NULL, name STRING(100), email STRING(100)) PRIMARY KEY(user_id)'
+📦 3. Install Dependencies
+pip install flask google-cloud-spanner
+🧠 4. Flask Application Code
+
+Create app.py:
+
+from flask import Flask, request, jsonify
+from google.cloud import spanner
+import uuid
+
+app = Flask(__name__)
+
+INSTANCE_ID = "test-instance"
+DATABASE_ID = "test-db"
+
+client = spanner.Client()
+instance = client.instance(INSTANCE_ID)
+database = instance.database(DATABASE_ID)
+
+# CREATE
+@app.route('/users', methods=['POST'])
+def create_user():
+    data = request.json
+    user_id = str(uuid.uuid4())
+    
+    with database.batch() as batch:
+        batch.insert(
+            table="Users",
+            columns=("user_id", "name", "email"),
+            values=[(user_id, data["name"], data["email"])]
+        )
+
+    return jsonify({"user_id": user_id}), 201
+
+
+# READ
+@app.route('/users', methods=['GET'])
+def get_users():
+    with database.snapshot() as snapshot:
+        results = snapshot.execute_sql("SELECT * FROM Users")
+        users = [
+            {"user_id": row[0], "name": row[1], "email": row[2]}
+            for row in results
+        ]
+    return jsonify(users)
+
+
+# UPDATE
+@app.route('/users/<user_id>', methods=['PUT'])
+def update_user(user_id):
+    data = request.json
+
+    with database.batch() as batch:
+        batch.update(
+            table="Users",
+            columns=("user_id", "name", "email"),
+            values=[(user_id, data["name"], data["email"])]
+        )
+
+    return jsonify({"message": "User updated"})
+
+
+# DELETE
+@app.route('/users/<user_id>', methods=['DELETE'])
+def delete_user(user_id):
+    with database.batch() as batch:
+        batch.delete(
+            table="Users",
+            keyset=[[user_id]]
+        )
+
+    return jsonify({"message": "User deleted"})
+
+
+if __name__ == '__main__':
+    app.run(debug=True)
+▶️ 5. Run the Application
+python app.py
+
+Runs on:
+
+http://127.0.0.1:5000
+🧪 6. Test the API (Locally)
+
+Use curl or Postman.
+
+Create user
+curl -X POST http://127.0.0.1:5000/users \
+-H "Content-Type: application/json" \
+-d '{"name":"John Doe","email":"john@example.com"}'
+Get users
+curl http://127.0.0.1:5000/users
+Update user
+curl -X PUT http://127.0.0.1:5000/users/<USER_ID> \
+-H "Content-Type: application/json" \
+-d '{"name":"Updated Name","email":"updated@example.com"}'
+Delete user
+curl -X DELETE http://127.0.0.1:5000/users/<USER_ID>
+☁️ 7. Deploy & Test in GCP
+Option A: Cloud Run (Recommended)
+Step 1: Create Dockerfile
+FROM python:3.10
+WORKDIR /app
+COPY . .
+RUN pip install flask google-cloud-spanner gunicorn
+CMD exec gunicorn --bind :$PORT app:app
+Step 2: Build & Deploy
+gcloud builds submit --tag gcr.io/YOUR_PROJECT_ID/flask-spanner
+
+gcloud run deploy flask-spanner \
+--image gcr.io/YOUR_PROJECT_ID/flask-spanner \
+--platform managed \
+--region us-central1 \
+--allow-unauthenticated
+🌐 8. Test API in GCP
+
+After deployment, you’ll get a URL like:
+
+https://flask-spanner-xyz.a.run.app
+
+Use same curl commands:
+
+curl https://YOUR_CLOUD_RUN_URL/users
+🔐 9. Permissions (Important!)
+
+Grant Spanner access:
+
+gcloud projects add-iam-policy-binding YOUR_PROJECT_ID \
+--member="serviceAccount:YOUR_SERVICE_ACCOUNT" \
+--role="roles/spanner.databaseUser"
+✅ 10. Verify in GCP Console
+
+Go to:
+
+Cloud Spanner
+Open database → run query:
+SELECT * FROM Users;
+💡 Tips
+Use parameterized queries for production
+Add validation & error handling
+Use connection pooling for scale
+Consider pagination for large datasets

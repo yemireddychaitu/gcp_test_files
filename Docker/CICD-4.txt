@@ -1,0 +1,369 @@
+Continuous integrate & Continuous Deploy/Delivery
+
+CI
+-> after pushing the code to source (git) it build the artifacts automatically is called CI
+
+Continuous Deploy
+-> Everything is automated without any manual intervantion
+
+Continuous Delivary
+->Release to production may involve manual intervantion
+
+===
+
+Services required for CI/CD
+1. Source code management: cloud source repository, github, bitbucket, mercurial
+2. Build: jenkins, teamcity, cloud build
+3. Artifact Storage: docker hub, container registry, artifact registry, s3, Jfrog artifact
+4. Deployment: in GCP compute engine, kubernetes, app engine, cloud run and cloud function
+
+CI-CD pipeline-1
+
+Create a docker image and push to container registry
+
+--> let's automate when you push code to source code repositry it will build and push the image automatically to container registry
+1. we need source coderepo which contains Dockerfile and main.py file (repo-1)
+2. Cloud build to build images (ci-cd-1)
+3. push image to registry(image1)
+
+1. How to set up source code repositry
+--> open source code repositry
+--> add repositry
+--> choose create repositry
+--> Reponame:
+project:
+create
+--> Google cloud sdk
+Clone your repository to a local Git repository by using Google Cloud SDK commands and push the files to repo
+- gcloud init
+- gcloud source repos clone repo-2 --project=cts05-rrpatil
+- cd repo-2   (cd /Terraform/docker/devops/cicd-pipeline/repo-1)
+
+--> add the below files to 
+1. Dockerfile
+2. main.py
+
+- git add *
+- git commit -m "message"
+- git push -u origin master
+- git push -u origin main   
+
+
+2. create a cloud buils trigger with following settings
+NAME : cicd-1
+Event: push to a branch
+Source: repo-1 (cloud source repository)
+Branch: .*(any brance code changes then these trigger will trigger)
+Configuration: Dockerfile
+Location: Repositry
+Image name: gcr.io/cts05-rrpatil/repo-1:$COMMIT_SHAm  (auto populate)
+
+
+=======================================================================================================================================================
+CI-CD pipeline-2 (deploy to app engine)
+
+Set the project--> gcloud config set project cts13-yemireddyc
+
+Deploy python web app to Google app engine
+
+1.Source code: (repo2)
+app.yaml
+main.py
+requirements.txt
+
+2.Cloud Build: (cicd-2)
+cloudbuild.yaml
+
+3. Deploy to app engine
+===================
+requirements.txt
+
+Flask==3.0.3
+==================
+app.yaml
+
+runtime: python310
+==================
+main.py
+
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.route('/')
+def main():
+    return 'Welcom to python flask world v2'
+
+if __name__ == '__main__':
+          app.run(host='0.0.0.0', port=8080)
+====================
+cloudbuild.yaml
+
+steps:
+- name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'  
+  entrypoint:'bash'
+  args: ['-c', 'gcloud config set app/cloud_build_timeout 1600 && gcloud app deploy']
+options:
+  logging : CLOUD_LOGGING_ONLY
+timeout: 1600s
+
+==================
+
+steps:
+- name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'  -----> we are getting image from path 'gcr.io/google.com/cloudsdktool/cloud-sdk' which is a google public container registery  
+  entrypoint:'bash' --> entring into bash of that image to run the cmd
+  args: ['-c', 'gcloud config set app/cloud_build_timeout 1600 && gcloud app deploy'] --> here we are running two command
+1. gcloud config set app/cloud_build_timeout 1600  --> we are setting timeout so that if deployment takes more than 1600 then it will make timeout
+2. gcloud app deploy --> this CMD will deploy th eapplication
+options:
+  logging : CLOUD_LOGGING_ONLY  --> logs will get stored in cloud logging you do have other options like storage etc
+timeout: 1600s
+
+=================================
+Deploy to app engine
+
+1. Create repository in source code repository
+
+2. Clone your repository to a local Git repository by using Google Cloud SDK commands and push the files to repo
+
+- gcloud init
+- gcloud source repos clone repo-2 --project=cts05-rrpatil
+- cd repo-2   (cd /Terraform/docker/devops/cicd-pipeline/repo-2)
+
+--> add the below files
+app.yaml
+main.py
+requirements.txt
+
+- git add *
+- git commit -m "message"
+- git push -u origin master
+- git push -u origin main
+
+3. Create a trigger with following settings
+
+NAME : cicd-2
+Event: push to a branch
+Source: repo-2 (cloud source repository)
+Configuration: Cloud Build configuration file (yaml or json)
+Cloud Build configuration file location : cloudbuild.yaml
+
+Create a SA with following
+NAme: cicd-sa
+Role: Logs Writer  --> to write logs into logging
+Service Account User --> Run operations as the service account. 
+Cloud Build Service Accoun --> Can perform builds
+App Engine admin
+
+Service Account: what ever created in the above
+
+create trigger
+
+run the trigger
+======================================================================================================================================================
+CI-CD pipeline-3
+
+Deploy to Cloud Function
+
+1.Source code: (repo3)
+main.py
+requirements.txt
+function-source.zip --> we download these files from previous cloud function (it contains main and requirements files)
+
+2.Cloud Build: (cicd-3)
+cloudbuild.yaml
+
+steps:
+- name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+  args:
+  - gcloud
+  - functions
+  - deploy
+  - FUNCTION_NAME    --> this shouold be the similar with the function name written in the min.py file
+  - --region=us-central1
+  - --source=.
+  - --trigger-http
+  - --runtime=python38
+  - --alow-unauthenticated
+==================================
+
+3. Deploy to cloud function
+
+1. create a repo-3 and add the required files
+clone the repo-3 in local machine and add the files and push to repo-3
+--> unzip the function-source.zip and then push
+
+2. Create a trigger with following settings
+
+NAME : cicd-3
+Event: push to a branch
+Source: repo-2 (cloud source repository)
+Configuration: Cloud Build configuration file (yaml or json)
+Cloud Build configuration file location : cloudbuild.yaml
+
+Create a SA with following
+NAme: cicd-sa
+Roles: 
+Cloud Functions Developer  --> to deploy to cloud function
+Logs Writer  --> to write logs into logging
+Service Account User --> Run operations as the service account. 
+Cloud Build Service Accoun --> Can perform builds
+App Engine admin
+
+
+command to add the IAM policy
+gcloud functions add-iam-policy-binding hello_http --region=us-central1 --member=allUsers --role=roles/cloudfunctions.invoker
+=======================================================================================================================================================
+CI-CD pipeline-4
+
+Deploy to Cloud RUN
+
+1. Source code(repo 4):
+main.py
+Dockerfile
+Requirements.txt
+
+2.Cloud build(cloudbuild.yaml)
+Docker build
+Docker Push
+gcloud run deploy
+
+cloudbuild.yaml
+
+steps:
+# Build the container image
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['build', '-t', 'gcr.io/cts13-yemireddyc/runimage', '.']
+# Push the container image to Container Registry
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['push', 'gcr.io/cts13-yemireddyc/runimage']
+# Deploy container image to Cloud Run
+- name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+  entrypoint: gcloud
+  args: ['run', 'deploy', 'myfirstrun', '--image', 'gcr.io/cts13-yemireddyc/runimage', '--region', 'us-central1', '--allow-unauthenticated']
+images:
+- gcr.io/cts13-yemireddyc/runimage
+===================================
+
+3. Deploy to cloud run
+
+
+gcr.io/cts05-rrpatil/repo-1
+
+gcloud run deploy trailone --image="gcr.io/cts05-rrpatil/repo-1@sha256:b65d7f33a4f5f1693f41daccdd3221d8cb416c4341d975e3d27c5527faac5e47" --region=us-central1 --allow-unauthenticated
+
+==
+
+CI-CD pipeline-5
+
+Deploy to GKE
+
+1. Source code(repo 5):
+main.py
+Dockerfile
+
+2.Cloud build(cloudbuild.yaml)
+git clone
+Docker build
+Docker Push
+kubectl set image
+
+GKE CI/CD steps
+
+-> create GKE cluster
+-> Deploy some sample Docker images
+-> create Load balancer based service
+
+
+==
+
+create repo-5 and clone
+
+cloudbuild.yaml
+
+steps:
+#clone the repo
+- name: 'gcr.io/cloud-builders/git'
+  args: ['clone', '']
+# Build the container image
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['build', '-t', 'gcr.io/${_PROJECT_ID}/${_CINAME}:${_VERSION}', '.']
+# Push the container image to Container Registry
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['push', 'gcr.io/${_PROJECT_ID}/${_CINAME}:${_VERSION}']
+
+substitutions:
+ _PROJECT_ID: cts13-yemireddyc
+ _CINAME: gke-image
+ _VERSION: v1.0
+   
+===
+
+env:
+  PROJECT_ID: 'cts13-yemireddyc' # TODO: update to your Google Cloud project ID
+  REGION: 'us-central1' # TODO: update to your region
+  SERVICE: 'cloud-build-sa@cts13-yemireddyc.iam.gserviceaccount.com' # TODO: update to your service name
+  WORKLOAD_IDENTITY_PROVIDER: 'https://iam.googleapis.com/projects/751345403071/locations/global/workloadIdentityPools/devops-pool/providers/github'
+
+==
+
+https://github.com/PawanSenapati/particle41-assessment
+
+https://github.com/cloudadvocate/google-cloud
+
+===
+
+https://iam.googleapis.com/projects/751345403071/locations/global/workloadIdentityPools/devops-pool/providers/github
+
+
+==
+--> creatre WIF and then bind the below role to SA
+
+gcloud iam service-accounts add-iam-policy-binding "github-actions@cts13-yemireddyc.iam.gserviceaccount.com" --project="cts13-yemireddyc" --role="roles/iam.workloadIdentityUser" --member="principalSet://iam.googleapis.com/projects/751345403071/locations/global/workloadIdentityPools/githubactions/attribute.repository/yemireddychaitu/devops"
+
+
+https://iam.googleapis.com/projects/751345403071/locations/global/workloadIdentityPools/devops-pool/providers/github
+
+==
+
+enable secret manager api
+
+==
+
+terraform {
+  backend "gcs" {
+    bucket = "bucket-from-github"
+    prefix = "tf/state"
+  }
+}
+
+============
+
+Serverless VPC Access
+
+-> it is used to connect the outside public resources with the vpc resources(internal/private resources)
+-> In order to connect we use the  serverless vpc connectors
+
+====
+
+# TODO: replace ${PROJECT_ID}, ${WORKLOAD_IDENTITY_POOL_ID}, and ${REPO}
+# with your values below.
+#
+# ${REPO} is the full repo name including the parent GitHub organization,
+# such as "my-org/my-repo".
+#
+# ${WORKLOAD_IDENTITY_POOL_ID} is the full pool id, such as
+# "projects/123456789/locations/global/workloadIdentityPools/github".
+
+gcloud iam service-accounts add-iam-policy-binding "github-actions@cts13-yemireddyc.iam.gserviceaccount.com" --project="cts13-yemireddyc" --role="roles/iam.workloadIdentityUser" --member="principalSet://iam.googleapis.com/projects/751345403071/locations/global/workloadIdentityPools/devops-pool/attribute.repository/yemireddychaitu/cloudrun"
+
+
+  principal://iam.googleapis.com/projects/751345403071/locations/global/workloadIdentityPools/devops-pool/subject/SUBJECT_ATTRIBUTE_VALUE
+
+  https://iam.googleapis.com/projects/751345403071/locations/global/workloadIdentityPools/devops-pool/providers/github
+
+
+
+
+
+

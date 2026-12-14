@@ -1,0 +1,96 @@
+1. Reserve a Global Static IP
+gcloud compute addresses create my-cloudrun-ip \
+  --global
+
+2. Create a Serverless NEG for Cloud Run
+gcloud compute network-endpoint-groups create my-cloudrun-neg \
+  --region=YOUR_REGION \
+  --network-endpoint-type=serverless \
+  --cloud-run-service=YOUR_CLOUD_RUN_SERVICE_NAME
+
+
+Replace YOUR_REGION and YOUR_CLOUD_RUN_SERVICE_NAME.
+
+3. Create Backend Service & Attach NEG
+gcloud compute backend-services create my-backend-service \
+  --global \
+  --load-balancing-scheme=EXTERNAL \
+  --protocol=HTTPS
+
+gcloud compute backend-services add-backend my-backend-service \
+  --global \
+  --network-endpoint-group=my-cloudrun-neg \
+  --network-endpoint-group-region=YOUR_REGION
+
+4. Create URL Map
+gcloud compute url-maps create my-url-map \
+  --default-service=my-backend-service
+
+5. Create Target HTTPS Proxy
+gcloud compute target-https-proxies create my-https-proxy \
+  --url-map=my-url-map \
+  --ssl-certificates=MY-SSL-CERT
+
+
+You can either create a managed certificate (see below) or upload your own.
+
+6. Create a Forwarding Rule
+gcloud compute forwarding-rules create my-forwarding-rule \
+  --address=my-cloudrun-ip \
+  --global \
+  --target-https-proxy=my-https-proxy \
+  --ports=443
+
+✅ (Optional) Step: Create Managed SSL Certificate
+gcloud compute ssl-certificates create my-ssl-cert \
+  --domains=api.example.com \
+  --global
+
+🌐 Step: Create a Cloud DNS Zone & DNS Record
+1. Create DNS Zone
+gcloud dns managed-zones create my-zone \
+  --dns-name="example.com." \
+  --description="Public zone for example.com"
+
+
+Replace example.com with your domain
+
+2. Add A Record to Point to the LB IP
+gcloud dns record-sets transaction start --zone="my-zone"
+
+gcloud dns record-sets transaction add YOUR_RESERVED_IP \
+  --name="api.example.com." \
+  --ttl=300 \
+  --type=A \
+  --zone="my-zone"
+
+gcloud dns record-sets transaction execute --zone="my-zone"
+
+The request was not authenticated. Either allow unauthenticated invocations or set the proper Authorization header. Read more at https://cloud.google.com/run/docs/securing/authenticating Additional troubleshooting documentation can be found at: https://cloud.google.com/run/docs/troubleshooting#unauthorized-client
+
+==
+
+curl -X POST "http://cloud-run.example.com" \
+-H "Authorization: bearer $(gcloud auth print-identity-token)"
+\
+-H "Content-Type: application/json" \
+-d '{
+  "name": "Developer"
+}'
+
+===
+
+gcloud auth print-identity-token
+
+curl -H "Authorization: Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IjE0OTljMTU0Y2NjOGEyNWUyNGQ4ZGU4YjFhOWY4NDVhZWZiNmYzY2EiLCJ0eXAiOiJKV1QifQ.eyJhdWQiOiIzMjU1NTk0MDU1OS5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsImF6cCI6IjEwNzkxNTUzOTAwMDE2NTQ3MzIzMyIsImV4cCI6MTc1NjQ2Nzg5NSwiaWF0IjoxNzU2NDY0Mjk1LCJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJzdWIiOiIxMDc5MTU1MzkwMDAxNjU0NzMyMzMifQ.r7jVXxRf2jJcm_v5MUllxu3sCXUdLxIqYfEylRa4jOQSmqZimySc4z2Rl_2OkfwCOFl2J5tnUMwsbOVx7meYc37eEHSTdi9l5JyHikqVSaA57m9aJePYeRpRKtS20pOshjxoZ70K0zx0oxYQub32TklwMJag2x3K4vtKxAqL4jqzG1wGL_rPgX9zPJ5laQEaSkntCXCDWPkcGukvQ5v5fZcqrZ1Q6jM1sQ75Lst8plg_jn5xWIZu9dyOptr1byzepxKr209raieJJ2zqE50lX5-uNRjQCfjXOLSCjTjKln8pWbFHvHLxJ3bwCo8fXOzkm5PS4b7m3gSu9ff9oQa2Mg" \
+     http://cloud-run.example.com
+
+curl -H "Authorization: Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IjE0OTljMTU0Y2NjOGEyNWUyNGQ4ZGU4YjFhOWY4NDVhZWZiNmYzY2EiLCJ0eXAiOiJKV1QifQ.eyJhdWQiOiIzMjU1NTk0MDU1OS5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsImF6cCI6IjEwNzkxNTUzOTAwMDE2NTQ3MzIzMyIsImV4cCI6MTc1NjUzODc5NCwiaWF0IjoxNzU2NTM1MTk0LCJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJzdWIiOiIxMDc5MTU1MzkwMDAxNjU0NzMyMzMifQ.a12DL9mg0hgOddHpHQ5JWYwft-n1K0UusuVesfiEpP4YEGWoZQ1XMr7EzSxfixK58KefegxQOCcBn7oKuPu1XiYkIgM7uThWEw3Gh2eSvM1Onn4TJyR7fKDxXpDGsGU3EPt--uc1s1vgKwJsrfc6dBidLGnZVuUGfaxQj1zKwrOIYFN8Fb_rqG0OVROKOKJwZ9UPfcqz4uWzCVkGy3N5nF8RxeSLUlXB25y7e-yrEQqtvAUo4eMY1qO2igpqgSFl5_GxZesCq1Md25uexqdmrZnq0__RtwIGTVJyrb2e6YUO5FmhuQTrUq65j6Gt9V2XdeGG4I4eSCAcr8wewYO4QQ" \
+     https://cr-gitlab-751345403071.us-central1.run.app
+
+curl -H "Authorization: Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IjJkN2VkMzM4YzBmMTQ1N2IyMTRhMjc0YjVlMGU2NjdiNDRhNDJkZGUiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhenAiOiIzMjU1NTk0MDU1OS5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsImF1ZCI6IjMyNTU1OTQwNTU5LmFwcHMuZ29vZ2xldXNlcmNvbnRlbnQuY29tIiwic3ViIjoiMTEzMTUxODY5NDA5MDQ2OTQzOTYyIiwiaGQiOiJnb29nbGUuY29tIiwiZW1haWwiOiJ5ZW1pcmVkZHljQGdvb2dsZS5jb20iLCJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwiYXRfaGFzaCI6IjhQdmlNckZUTTZ6M2xRcWd5anhyY3ciLCJpYXQiOjE3NTY1MzU0MDEsImV4cCI6MTc1NjUzOTAwMX0.uzYBzNaQeZD4XoRnmUqYeqWdTR8OxxgVDE_P8RQb5Cr4u-5XRJSnVi0dg40HMTPqhF_0Aax3Hw1RpmW_YxzyPGfTlJr0VUQ_IZlmlpCL-vEcbKZRYD9Lr5OoN33_gvlX6MIQI0_sqbm2MMsFygxGz9YXVKHruS3GEqzCrOr6NniU9pv5rnPjZaUHcOYURIZc7N_oAl0lTOJyEi6oAUFFXjalYiIJuc2OAx4bxx5uqH0NYdeOgQpOCO3OuvQIqJATWVF7JxNR7YewPXLXnFEJpvFF3D1Tyckv3XFDj67R5MZ4bsYWWtUdL3RKdhxZHmamxuU6X3AFGpTQ1sWbsdZiVg" \
+     https://cr-gitlab-751345403071.us-central1.run.app
+
+curl -H "Authorization: Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IjE0OTljMTU0Y2NjOGEyNWUyNGQ4ZGU4YjFhOWY4NDVhZWZiNmYzY2EiLCJ0eXAiOiJKV1QifQ.eyJhdWQiOiIzMjU1NTk0MDU1OS5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsImF6cCI6IjEwNzkxNTUzOTAwMDE2NTQ3MzIzMyIsImV4cCI6MTc1NjUzOTI4MiwiaWF0IjoxNzU2NTM1NjgyLCJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJzdWIiOiIxMDc5MTU1MzkwMDAxNjU0NzMyMzMifQ.nEHRfdKT53x6UXsvI70KOaI7_MjQThhd_VvgK8r2JD_gKHeuM8RYcWw4_553U_wNXEvkNDy61L3xcveT8u9tMq1wD-znC2i-JUwLAW2MtLBLTOa5nTzzew5R5fUvZ-MWUYmkejHLfr_raGU6K2-0K4CpdH9BmhQ-680Mqus458FySLDvUbYTynfA66j90mikAtFZ24BwafWYGRt5uQ-IJVFfX-NWe-WSnHFLY50MfIg2URE97Vrv05PEqRrqiTF96z_3Kb-PiogBULhVOaeGfDTOrP4kgQwf2hL4E6Jl5rj2dZHngRYtfZEE3j76zPO2P9ZOEGUW79eVuwdy8ldfMw" \
+     https://cr-gitlab-751345403071.us-central1.run.app
+

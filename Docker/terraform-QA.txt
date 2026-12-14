@@ -1,0 +1,146 @@
+Beginner-Level Questions
+1. What is Terraform?
+
+Infrastructure as Code (IaC) tool used to provision and manage infrastructure across cloud providers.
+
+2. What are the key components of Terraform?
+
+Providers, Resources, Modules, Variables, State, Outputs.
+
+3. What is a Terraform provider?
+
+A plugin that allows Terraform to interact with APIs of external platforms (e.g., AWS, GCP, Azure).
+
+4. What is the difference between terraform init, plan, apply, and destroy?
+
+init: Initialize Terraform configuration.
+
+plan: Show what will change.
+
+apply: Apply the changes.
+
+destroy: Tear down infrastructure.
+
+5. How do you manage variables in Terraform?
+
+Through variables.tf files, CLI flags, .tfvars files, or environment variables.
+
+6. What is a Terraform state file?
+
+A file (terraform.tfstate) that tracks current infrastructure and mappings to the Terraform config.
+
+🔹 Intermediate-Level Questions
+1. What is the purpose of terraform import?
+
+To bring existing infrastructure under Terraform management.
+
+2. What are data sources in Terraform?
+
+Read-only views into existing resources or external data.
+data "google_compute_image" "ubuntu" {
+  family  = "ubuntu-2004-lts"
+  project = "ubuntu-os-cloud"
+}
+google_compute_image → VM images
+google_compute_network → existing VPC
+google_compute_subnetwork → subnets
+google_service_account → IAM accounts
+google_project → project metadata
+
+3. How does terraform state work? Where is the state stored?
+
+Locally by default; can be stored remotely (e.g., in S3, GCS) for team collaboration.
+
+4. Explain the difference between count and for_each.
+
+count: Used for numeric iteration.
+
+for_each: Used for mapping resources to specific keys or strings.
+
+5. What happens if you manually change a resource managed by Terraform?
+
+Terraform may detect drift during plan and try to reconcile or overwrite the changes.
+
+6. How do you handle secrets in Terraform?
+
+Avoid hardcoding in .tf files. Use environment variables, encrypted storage, or external secret managers like AWS Secrets Manager or Vault.
+
+🔹 Advanced-Level Questions
+7. How do you prevent race conditions or concurrent terraform apply issues?
+
+Use remote state locking (e.g., S3 + DynamoDB lock table).
+
+8. How do you structure Terraform code for large-scale projects?
+
+Use modules, workspaces, separate state files, and clear directory structure.
+
+9. What are Terraform modules and when should you use them?
+
+Reusable blocks of Terraform code; ideal for DRY (Don't Repeat Yourself) principles and standardization.
+
+10. Explain how lifecycle blocks (e.g., create_before_destroy, prevent_destroy) work.
+
+Used to control how Terraform handles resource creation, destruction, or changes.
+
+11. What is terraform taint and when is it used?
+
+Marks a resource for destruction and recreation on next apply.
+
+12. How do you manage Terraform in CI/CD pipelines?
+
+By automating init, plan, apply with approvals and using secure state management and secrets.
+
+🔹 Scenario-Based Questions
+1. You imported a VM into Terraform but it's showing a plan to modify labels that already exist. Why?
+
+Possible drift between config and state, formatting issues, or incomplete import.
+
+2. How would you handle managing multiple environments (dev/stage/prod) with Terraform?
+
+Use workspaces, different state files, environment-specific variables, or directory separation.
+
+3. What would you do if two team members try to run terraform apply at the same time?
+
+Use remote state with locking (like AWS S3 + DynamoDB).
+
+4. How would you roll back Terraform changes?
+
+No native rollback, but you can:
+
+Revert .tf files and re-apply.
+
+Use version control and terraform destroy + terraform apply
+===
+
+| Lifecycle               | Purpose                               | GCP Example                        |
+| ----------------------- | ------------------------------------- | ---------------------------------- |
+| `create_before_destroy` | Avoid downtime                        | Changing VM machine type           |
+| `prevent_destroy`       | Protect critical infra                | Cloud SQL database                 |
+| `ignore_changes`        | Ignore manual/external updates        | Labels or metadata                 |
+| `replace_triggered_by`  | Force recreation on dependency change | VM recreated when firewall changes |
+
+lifecycle {
+    create_before_destroy = true
+  }
+  
+If Attribute is marked ForceNew in provider then it will follow this
+Default → destroy first, then create
+With lifecycle → create first, then destroy
+  
+lifecycle {
+    prevent_destroy = true
+  }
+-> no force deletion can be done
+-> to remove these resources you must remove this tag
+
+lifecycle {
+    ignore_changes = [
+      labels,
+    ]
+  }
+
+lifecycle {
+    replace_triggered_by = [
+      google_compute_firewall.fw
+    ]
+  }

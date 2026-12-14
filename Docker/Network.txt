@@ -1,0 +1,5 @@
+What Is Serverless VPC Access?
+It's a connector that enables serverless environments (which normally don’t reside in your VPC) to send traffic into your VPC network using private IP addresses, avoiding public internet routes.
+You want Cloud Run to query the database securely via internal IP. Without Serverless VPC Access, this wouldn't be possible unless Cloud SQL has a public IP.
+
+➡️ With Serverless VPC Access, Cloud Run can connect to Cloud SQL over the VPC's private network.

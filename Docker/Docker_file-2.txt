@@ -1,0 +1,74 @@
+base image - linux
+need to install python on this image
+need to install flask
+start flask web app
+
+Here we are using linx image which already have python in it
+
+gcr.io/cts06-tejaswid/myfimage:v1.0 -> Hostname/[project-id]/image-name:Tag
+
+Dockerfile to deploy flask application 
+
+
+FROM python:3.7-slim
+RUN pip install flask
+WORKDIR /myapp
+COPY main.py /myapp/main.py
+CMD ["python", "/myapp/main.py"]
+
+
+Command to build image 
+
+#docker build -t gcr.io/cts06-tejaswid/myfimage:v1.0 .
+
+Command to run the image (create a container)
+
+#docker run -p 9090:8080 gcr.io/cts06-tejaswid/myfimage:v1.0
+-p hostport:containerport
+-> the request will reach to the host port at 9090(you can give whatever we want)
+-> the container port is 8080 because in the application(main.py) we are runing app on port 8080
+
+Command to push image
+
+#docker push gcr.io/cts06-tejaswid/myfimage:v1.0
+
+
+===============
+
+Container Registry 
+
+-> only store docker images
+-> Binary authorizations can be used to detect vulnerability and enforce deployement policies
+-> no IAM permissions can be providedat granular level
+-> no region specific
+
+Artifact registory(AR)
+
+-> It also supports to store other packages like npm and maven package not just the docker images
+-> multi regional repository
+
+create a repository in AR.
+
+command to configure repository in local machine
+#gcloud auth configure-docker asia-southeast1-docker.pkg.dev
+
+asia-southeast1-docker.pkg.dev -> region of the repository 
+
+command to build image 
+#docker build -t asia-southeast1-docker.pkg.dev/cts06-tejaswid/demorepo/myfimage:v1.0 .
+
+command to push image to AR
+#docker push asia-southeast1-docker.pkg.dev/cts06-tejaswid/demorepo/myfimage:v1.0
+
+
+=====================
+
+Cloud Function
+
+- when we want to trigger a function we use this
+
+=======================
+
+Compute Enginee
+
+docker build -t asia-southeast1-docker.pkg.dev/cts13-yemireddyc/demorepo/myfimage:v1.0 .

@@ -1,0 +1,155 @@
+Deployement methods
+1. blue/green Deployement
+-> Here we have 2 servers live and staging 
+-> first we deploy the latest code to staging and if it is working fine then we made that server to live
+-> now the live server will become the staging server
+-> The servers will be switching based on the new featuresected
+-> if something is wrong all users will get eff
+
+2. rolling Deployement
+-> For suppose we have 4 servers then we deploy the new features on 1 server first 
+-> If any issues comes only some set of users were effected and you can roll back
+-> if everything is fine we can deploy to other servers one by one
+
+3. canary Deployement
+-> for suppose we have 8 servers and we deploy new feature on 3 servers like some percentage of servers and check
+-> If everything works fine we deploy on all servers at a time
+-> In rolling we deploy one by one where in canary we deploy some percentage
+
+4. traffic splitting Deployement
+-> samll % of user were routed to new feature version
+-> IF every thing is fine we route all traffic to new versions
+-> It is also used for A/B testing like 50 and 50
+
+===
+
+Deploy application on Cloud Function
+
+-> used to deploy event-driven functions
+
+Use the following config to deploy a CF
+
+NAme:
+TriggerType: HTTP
+Memory allocation: default/cus
+Timeout: 60s/cus
+SA: default/cus
+Runtime: Python3.7
+
+Deploy
+
+-> If you make any changes to code and deploy the first version will vanish.
+-> to maintain two versions you have to create 2 functions and use LB to split the traffic
+2nd generation (build on cloud run)
+->Up to 60 minutes for HTTP-triggered functions
+->Up to 9 minutes for event-triggered functions
+========================================================================================================================================================
+Deploy application on APP ENGINE
+
+--> we use this to deploy fullfleged application with serverless 
+--> only one application can be deployed for one project
+--> app engine will scale with zero instance also
+--> It requires 3 files to deploy application
+
+1.requirements.txt
+
+Flask==3.0.3
+==================
+2.app.yml
+
+runtime: python310
+==================
+3.main.py
+
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.route('/')
+def main():
+    return 'Welcom to python flask world v2'
+
+if __name__ == '__main__':
+          app.run(host='0.0.0.0', port=8080)
+===================
+
+
+1. create application
+2. choose region  --> once you choose you can't change the region
+
+Cmd to deploy application on app Engine
+#gcloud app deploy
+
+CMD to deploy new version without traffic split
+#gcloud app deploy --no-promote --vertion 2
+
+you can split the traffic by choosing the split traffic option then choose the traffic percentage based on random/ ip address/ cookie
+
+=======================================================================================================================================================Deploy application on Cloud Run
+
+Cloud came with beeter version of the App engine
+
+We need the image to deploy application on cloud run
+
+-> first create the image and store in the artifacr registry
+-> Select these image to deploy the application
+===
+
+Use below config to create cloud run
+
+1. 
+Deploy one revision from an existing container image
+Continuously deploy from a repository
+
+2.Choose image from Artifact/container registry
+93e3be3a43
+
+3. servicename- Cus
+4. region- cus
+5. CPU allocation
+CPU is only allocated during request processing
+You are charged per request and only when the container instance processes a request.
+6. Time within which a response must be returned (maximum 3600 seconds).
+
+create
+--> here also we have the option to split the traffic
+
+===========================
+
+Deploy application on kubernetes
+
+-> it is a container orachestration enginee
+1. create cluster
+2. deploy workload -> select the image path for existing one and deploy. If you want to create the image from the source code and to deploy you can do that by choosing the source code path as well
+3. Expose the resource
+
+-> It supports the rolling update where we will deploy new version on some % of nodes and then later deploy 100 %
+
+==
+
+Deploy on Compute engine
+
+->It is a IAAS 
+-> In 2 ways we can deploy
+1. containerized
+-> via containerized optimized
+-> via other OS + Docker installation
+
+-> create a vm by choosing the option to deploy container and provide the image path
+-> Also create a firewall rule with 8080 tcp port
+
+2. non-containerized
+-> via manually intall the apache
+-> via start up scrips also we can install the same
+
+=======
+
+Deploy to multiple VM's using Instance Group
+
+-> Instance template: Blue print for all VM which contains the configurations. We can deploy 100s of instances using this template with same configuration
+->create instance from template
+->Instance group
+1. managed: homogenious
+2. unmanaged: heterogenious
+-> load balance
+

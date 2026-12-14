@@ -1,0 +1,10 @@
+https://github.com/iam-veeramalla/terraform-zero-to-hero/tree/main/Day-6
+
+command to create work space in terraform
+#terraform workspace new dev-> it will create a new workspace under the terraform.tfstate.d
+
+#terraform workspace select dev -> to swith to the dev environment
+
+#terraform workspace show -> to show the current env
+
+#terraform apply -var-file=dev.tfvars

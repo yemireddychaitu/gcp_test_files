@@ -1,0 +1,40 @@
+public:
+    bool dfs( int src, int v, vector<int> adj[], int p, int vis[], int cp)
+    {
+       for(auto i : adj[src])
+       {
+           
+           if(vis[i]==0){
+               vis[i]=1;
+               if (dfs(i,v,adj,p,vis, src))
+               {
+                   return 1;
+               }
+           }
+           if(i == p && i!=cp)
+           {
+               return 1;
+           }
+           
+           
+       }
+    }
+  
+    // Function to detect cycle in an undirected graph.
+    bool isCycle(int V, vector<int> adj[]) {
+        // Code here
+        
+        for(int i=0;i<V;i++)
+        {
+            
+            int vis[V]={0};
+            vis[i]=1;
+            bool cycle= dfs(i, V, adj, i, vis, i);
+            if(cycle)
+            {
+                return 1;
+            }
+            
+        }
+        return 0;
+    }

@@ -1,0 +1,138 @@
+Docker
+
+-> It is a software development platform
+-> Here you packaged app in images 
+-> It is a containerize application which removes the dependency on OS just one HOST OS is enough to run any type of container
+-> containers use the image to start the application
+-> Images are build from the Docker files
+-> containers run on any operating system
+-> Leight weight compare to VM
+-> Easier to maintain and deploy
+-> Docker works with any runtime, language and OS
+
+==
+container:
+
+Let's say building JAva app
+
+-> it requires javaruntime
+-> dependencies
+-> network configuration
+-> Runtime DLL
+
+-> combine all these and ship together
+-> images are like blueprint
+-> container are like object
+-> they are light weight and fast CICD
+
+
+
+Creating a simple python based web application
+
+Required files:
+
+main.py
+Dockerfile
+
+1. Build Docker image
+2. Push to container Registry
+
+-> Open cloud shell check for python3
+-> install flask in the python3 using cmd
+#from flask import Flask
+
+create main.py file in cloud shell with below code
+========
+main.py
+
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.route('/')
+def main():
+    return 'Welcom to python flask world'
+
+if __name__ == '__main__':
+          app.run(host='0.0.0.0', port=8080)
+=============
+
+Execute the main file in cloud shell by using the CMD -> #python3 main.py
+
+Now to access the application click on web preview. You can see the output
+
+========================================================================================================================================================
+
+Pull the hello-world docker image from public docker hub and run 
+
+->open docker hub
+-> get the cmd to pull hello world
+#docker pull hello-world
+-> cmd to rum the image
+#docker run hello-world
+
+--> it will download the image and gives the o/p
+--> Here we are using the build-in images
+--> lets create our own docker image from Docker file
+
+
+Create a Dockerfile
+
+base image - linux
+need to install python/any runtime on this image
+need to install flask
+start flask web app
+
+Here we are using linux image which already have python in it 
+
+gcr.io/cts06-tejaswid/myfimage:v1.0 -> Hostname/[project-id]/image-name:Tag
+
+Dockerfile to deploy flask application 
+
+
+FROM python:3.7-slim  --> Here we are using linx image which already have python in it and also the slim has light weight version of python
+RUN pip install flask  --> cmd to install flask in the image
+WORKDIR /myapp         --> creating the working directory in the image
+COPY main.py /myapp/main.py  ---> copying the main file from pwd(host os) to /myapp/main.py
+CMD ["python", "/myapp/main.py"]  ---> executing the main.py file to run the application 
+
+========================================================================================================================================================
+
+Container Registry
+
+Dockerfile to create a node applicationj
+
+From node
+Expose 8080
+COPY server.js .
+CMD node server.js
+
+Server.js file
+
+var http = require('http');
+var handleRequest= function (request, response) {  
+   // Send the HTTP header   
+   // HTTP Status: 200 : OK  
+   // Content Type: text/plain  
+   response.writeHead(200, {'Content-Type': 'text/plain'});  
+   // Send the response body as "Hello World"  
+   response.end('Hello World\n');  
+}
+
+var www= http.createServer(handleRequest);
+www.listen(8080);
+
+Command to build image 
+
+#docker build -t gcr.io/cts06-tejaswid/myfimage:v1.0 .
+
+Command to run the image (create a container)
+
+#docker run -p 9090:8080 gcr.io/cts06-tejaswid/myfimage:v1.0
+
+Command to push image
+
+#docker push gcr.io/cts06-tejaswid/myfimage:v1.0
+===================================
+
+

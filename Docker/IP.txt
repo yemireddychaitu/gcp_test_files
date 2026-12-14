@@ -1,0 +1,42 @@
+Here’s a concise and professional version of your interview introduction:
+
+---
+
+**Interview Introduction:**
+
+"I began my career as a DevOps intern at Cognizant (CTS), where I gained hands-on experience with core GCP services such as Compute Engine, VPCs, firewall rules, load balancers, MIGs, VPC peering, Private Service Connect, Terraform, Cloud Build, App Engine, and Docker.
+
+After that, I worked as a Platform Engineer for with Ford as the client. We used GitHub and GitHub Actions for CI/CD, building Docker images and deploying to Cloud Run. My responsibilities included updating Terraform code based on developer requirements—like modifying service account roles, setting up firewall rules, VPC peering/PSC, and provisioning Cloud Spanner resources. I also contributed to frontend development using Angular during peak demand.
+
+Currently, I’m working as a Cloud Data Analytics Engineer with Google as the client. I work with services like Cloud Composer, Dataflow, and Dataproc, primarily focused on troubleshooting and root cause analysis using Cloud Monitoring and Logging. I often reproduce customer issues, collaborate with Google product teams when needed, and parallelly enhance my DevOps skills by building CI/CD pipelines from scratch using GitHub Actions and GitLab, deploying Dockerized applications to Cloud Run."
+
+---
+
+what are the security best practices that you have used in the GCP cloud
+
+Ans:
+
+When integrating GitHub with Cloud Build:
+
+- Use Workload Identity Federation (no stored keys). 
+- use service Account for application
+- Store secrets in Secret Manager.
+- Restrict Cloud Build permissions to least privilege.
+- Use CMEK for build artifacts in Cloud Storage. (data protection)
+- Enable Cloud Audit Logs for build triggers and repository access
+- Use VPCs, subnets, and firewall rules to segment traffic.
+- Enable Private Google Access so workloads can reach GCP APIs without public IPs.
+- Use VPC Service Controls to create a security perimeter around sensitive services (like BigQuery, Cloud Storage).
+- Use Cloud Armor and Cloud CDN to protect public endpoints.
+- Enforce Ingress and Egress firewall rules with least privilege.
+- Identity & Access Management (IAM)
+- Principle of least privilege: Grant users, service accounts, and groups only the permissions they actually need.
+- Use IAM roles instead of primitive roles (Owner, Editor, Viewer).
+
+Best practices:
+
+- Use custom roles for fine-grained access.
+- Assign permissions to Google Groups instead of individual users for manageability.
+- Use Service Accounts for applications and automate credential rotation.
+- Use Workload Identity Federation to avoid storing long-lived service account keys
+

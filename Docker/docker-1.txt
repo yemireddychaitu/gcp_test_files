@@ -1,0 +1,30 @@
+Docker
+
+-> It is a software development platform
+-> Here you packaged app in images 
+-> It is a containerize application which removes the dependency on OS just one HOST OS is enough to run any type of container
+-> containers use the image to start the application
+-> Images are build from the Docker files
+-> containers run on any operating system
+-> Leight weight compare to VM
+-> Easier to maintain and deploy
+-> Docker works with any runtime, language and OS
+
+=======
+
+Let run the application locally
+
+-> create main.py in cloud shell and run it by python3 main.py
+
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.route('/')
+def main():
+    return 'Welcom to python flask world'
+
+if __name__ == '__main__':
+          app.run(host='0.0.0.0', port=8080)
+
+--

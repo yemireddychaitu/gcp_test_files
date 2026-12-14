@@ -1,0 +1,80 @@
+"""DAG that will gather information for connectivity troubleshooting.
+
+After deploying to the Composer environment:
+- trigger it manually using Airflow UI, and provide remote parameter
+- inspect task logs for results of a connection attempt and DNS lookups
+- inspect task logs to gather correct details for a connectivity test
+"""
+
+import datetime
+import http.client
+import ipaddress
+import logging
+import os
+import socket
+import urllib.parse
+from airflow import DAG
+from airflow.models.param import Param
+from airflow.operators.python import PythonOperator
+import dns.resolver
+import kubernetes
+import requests
+import yaml
+
+
+def _make_request(dag_run):
+  """Makes a GET request with enabled DEBUG logs."""
+  logger = logging.getLogger()
+
+  old_debuglevel = http.client.HTTPConnection.debuglevel
+  old_logging_level = logger.level
+
+  http.client.HTTPConnection.debuglevel = 1
+  logger.setLevel(logging.DEBUG)
+
+  requests.get(dag_run.conf["remote"], timeout=(5, 60))
+
+  http.client.HTTPConnection.debuglevel = old_debuglevel
+  logger.setLevel(old_logging_level)
+
+
+def _resolve_dns(dag_run):
+  """Resolves a hostname and prints IPs along with all CNAME's."""
+  remote = urllib.parse.urlparse(dag_run.conf["remote"])
+
+  try:
+    ipaddress.ip_address(remote.hostname)
+    print("IP address provided, skipping DNS lookups")
+  except ValueError:
+    for rdtype, answer in dns.resolver.resolve_name(remote.hostname).items():
+      print(f"===== DNS Record Type: {rdtype.name}")
+      for cname in answer.chaining_result.cnames:
+        print(cname)
+      print(answer.rrset)
+
+
+with DAG(
+    "debug_connecitivty",
+    doc_md=__doc__,
+    schedule_interval=None,
+    start_date=datetime.datetime(2010, 1, 1),
+    default_args={
+        "owner": "Composer",
+    },
+    params={
+        "remote": Param(
+            "https://googleapis.com",
+            type="string",
+            description="An URL string to get",
+        ),
+    },
+) as dag:
+  PythonOperator(
+      task_id="make_request",
+      python_callable=_make_request,
+  )
+
+  PythonOperator(
+      task_id="resolve_dns",
+      python_callable=_resolve_dns,
+  )

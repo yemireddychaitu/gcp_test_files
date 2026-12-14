@@ -1,0 +1,16 @@
+gcs
+gcssynd
+dag processor
+dag 
+redis
+celerly
+worker
+
+queued to -> celery ID
+running  on host 
+received-> this means worker has received after parsing
+
+dag parsing is high -> ask for code (top-level code)
+
+===========
+

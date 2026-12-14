@@ -1,0 +1,425 @@
+gcloud dataflow flex-template run pub-sub-bigquery --template-file-gcs-location gs://dataflow-templates-us-central1/latest/flex/PubSub_to_BigQuery_Xlang --region us-central1 --num-workers 2 --temp-location gs://dataflow-staging-us-central1-751345403071/tmp --additional-experiments streaming_mode_exactly_once --additional-user-labels "" --parameters ^~^outputTableSpec=cts13-yemireddyc:sample_dataset_1.sample-table-1~inputTopic=projects/cts13-yemireddyc/topics/topic-2~useStorageWriteApi=false~stagingLocation=gs://dataflow-staging-us-central1-751345403071/staging~autoscalingAlgorithm=NONE~serviceAccount=751345403071-compute@developer.gserviceaccount.com~labels={\"goog-dataflow-provided-template-type\":\"flex\"\,\"goog-dataflow-provided-template-version\":\"2024-08-06-00_rc00\"\,\"goog-dataflow-provided-template-name\":\"pubsub_to_bigquery_xlang\"}
+
+=====
+
+{
+  "projectId": "data-replication-prod",
+  "clusterName": "cluster-2cff",
+  "config": {
+    "configBucket": "dataproc-staging-us-east1-463934049271-uae8d1np",
+    "tempBucket": "dataproc-temp-us-east1-463934049271-3yrnv0u2",
+    "gceClusterConfig": {
+      "zoneUri": "https://www.googleapis.com/compute/v1/projects/data-replication-prod/zones/us-east1-d",
+      "serviceAccountScopes": [
+        "https://www.googleapis.com/auth/cloud-platform"
+      ],
+      "subnetworkUri": "https://www.googleapis.com/compute/v1/projects/data-replication-prod/regions/us-east1/subnetworks/netcloud-sql-data-replication-prod",
+      "internalIpOnly": true,
+      "shieldedInstanceConfig": {
+        "enableSecureBoot": false,
+        "enableVtpm": false,
+        "enableIntegrityMonitoring": false
+      }
+    },
+    "masterConfig": {
+      "numInstances": 1,
+      "instanceNames": [
+        "cluster-2cff-m"
+      ],
+      "imageUri": "https://www.googleapis.com/compute/v1/projects/cloud-dataproc/global/images/dataproc-2-1-deb11-20231001-111635-rc01",
+      "machineTypeUri": "https://www.googleapis.com/compute/v1/projects/data-replication-prod/zones/us-east1-d/machineTypes/n2-standard-64",
+      "diskConfig": {
+        "bootDiskSizeGb": 500,
+        "bootDiskType": "pd-standard",
+        "localSsdInterface": "SCSI"
+      },
+      "minCpuPlatform": "AUTOMATIC",
+      "preemptibility": "NON_PREEMPTIBLE"
+    },
+    "softwareConfig": {
+      "imageVersion": "2.1.27-debian11",
+      "properties": {
+        "capacity-scheduler:yarn.scheduler.capacity.root.default.ordering-policy": "fair",
+        "core:fs.gs.block.size": "134217728",
+        "core:fs.gs.metadata.cache.enable": "false",
+        "core:hadoop.ssl.enabled.protocols": "TLSv1,TLSv1.1,TLSv1.2",
+        "dataproc:dataproc.allow.zero.workers": "true",
+        "distcp:mapreduce.map.java.opts": "-Xmx768m",
+        "distcp:mapreduce.map.memory.mb": "1024",
+        "distcp:mapreduce.reduce.java.opts": "-Xmx768m",
+        "distcp:mapreduce.reduce.memory.mb": "1024",
+        "hadoop-env:HADOOP_DATANODE_OPTS": "-Xmx512m",
+        "hdfs:dfs.datanode.address": "0.0.0.0:9866",
+        "hdfs:dfs.datanode.http.address": "0.0.0.0:9864",
+        "hdfs:dfs.datanode.https.address": "0.0.0.0:9865",
+        "hdfs:dfs.datanode.ipc.address": "0.0.0.0:9867",
+        "hdfs:dfs.namenode.handler.count": "20",
+        "hdfs:dfs.namenode.http-address": "0.0.0.0:9870",
+        "hdfs:dfs.namenode.https-address": "0.0.0.0:9871",
+        "hdfs:dfs.namenode.lifeline.rpc-address": "cluster-2cff-m:8050",
+        "hdfs:dfs.namenode.secondary.http-address": "0.0.0.0:9868",
+        "hdfs:dfs.namenode.secondary.https-address": "0.0.0.0:9869",
+        "hdfs:dfs.namenode.service.handler.count": "10",
+        "hdfs:dfs.namenode.servicerpc-address": "cluster-2cff-m:8051",
+        "mapred-env:HADOOP_JOB_HISTORYSERVER_HEAPSIZE": "4000",
+        "mapred:mapreduce.job.maps": "189",
+        "mapred:mapreduce.job.reduce.slowstart.completedmaps": "0.95",
+        "mapred:mapreduce.job.reduces": "63",
+        "mapred:mapreduce.jobhistory.recovery.store.class": "org.apache.hadoop.mapreduce.v2.hs.HistoryServerLeveldbStateStoreService",
+        "mapred:mapreduce.map.cpu.vcores": "1",
+        "mapred:mapreduce.map.java.opts": "-Xmx3211m",
+        "mapred:mapreduce.map.memory.mb": "4014",
+        "mapred:mapreduce.reduce.cpu.vcores": "1",
+        "mapred:mapreduce.reduce.java.opts": "-Xmx3211m",
+        "mapred:mapreduce.reduce.memory.mb": "4014",
+        "mapred:mapreduce.task.io.sort.mb": "256",
+        "mapred:yarn.app.mapreduce.am.command-opts": "-Xmx3211m",
+        "mapred:yarn.app.mapreduce.am.resource.cpu-vcores": "1",
+        "mapred:yarn.app.mapreduce.am.resource.mb": "4014",
+        "spark-env:SPARK_DAEMON_MEMORY": "4000m",
+        "spark:spark.driver.maxResultSize": "32768m",
+        "spark:spark.driver.memory": "65536m",
+        "spark:spark.executor.cores": "8",
+        "spark:spark.executor.instances": "2",
+        "spark:spark.executor.memory": "29193m",
+        "spark:spark.executorEnv.OPENBLAS_NUM_THREADS": "1",
+        "spark:spark.scheduler.mode": "FAIR",
+        "spark:spark.sql.cbo.enabled": "true",
+        "spark:spark.ui.port": "0",
+        "spark:spark.yarn.am.memory": "640m",
+        "yarn-env:YARN_NODEMANAGER_HEAPSIZE": "4000",
+        "yarn-env:YARN_RESOURCEMANAGER_HEAPSIZE": "4000",
+        "yarn-env:YARN_TIMELINESERVER_HEAPSIZE": "4000",
+        "yarn:yarn.nodemanager.address": "0.0.0.0:8026",
+        "yarn:yarn.nodemanager.resource.cpu-vcores": "64",
+        "yarn:yarn.nodemanager.resource.memory-mb": "256896",
+        "yarn:yarn.resourcemanager.decommissioning-nodes-watcher.decommission-if-no-shuffle-data": "true",
+        "yarn:yarn.resourcemanager.nodemanager-graceful-decommission-timeout-secs": "86400",
+        "yarn:yarn.scheduler.maximum-allocation-mb": "256896",
+        "yarn:yarn.scheduler.minimum-allocation-mb": "1"
+      },
+      "optionalComponents": [
+        "JUPYTER"
+      ]
+    },
+    "encryptionConfig": {},
+    "securityConfig": {
+      "kerberosConfig": {}
+    },
+    "endpointConfig": {
+      "httpPorts": {
+        "YARN ResourceManager": "https://3oyqp2fg25hprkgrnzcbe7qwhy-dot-us-east1.dataproc.googleusercontent.com/yarn/",
+        "MapReduce Job History": "https://3oyqp2fg25hprkgrnzcbe7qwhy-dot-us-east1.dataproc.googleusercontent.com/jobhistory/",
+        "Spark History Server": "https://3oyqp2fg25hprkgrnzcbe7qwhy-dot-us-east1.dataproc.googleusercontent.com/sparkhistory/",
+        "HDFS NameNode": "https://3oyqp2fg25hprkgrnzcbe7qwhy-dot-us-east1.dataproc.googleusercontent.com/hdfs/dfshealth.html",
+        "YARN Application Timeline": "https://3oyqp2fg25hprkgrnzcbe7qwhy-dot-us-east1.dataproc.googleusercontent.com/apphistory/",
+        "Tez": "https://3oyqp2fg25hprkgrnzcbe7qwhy-dot-us-east1.dataproc.googleusercontent.com/apphistory/tez-ui/",
+        "Jupyter": "https://3oyqp2fg25hprkgrnzcbe7qwhy-dot-us-east1.dataproc.googleusercontent.com/gateway/default/jupyter/",
+        "JupyterLab": "https://3oyqp2fg25hprkgrnzcbe7qwhy-dot-us-east1.dataproc.googleusercontent.com/gateway/default/jupyter/lab/"
+      },
+      "enableHttpPortAccess": true
+    }
+  },
+  "status": {
+    "state": "STOPPED",
+    "stateStartTime": "2024-09-11T15:01:18.776682Z"
+  },
+  "clusterUuid": "bed45515-8810-4f47-94a8-95659c253949",
+  "statusHistory": [
+    {
+      "state": "CREATING",
+      "stateStartTime": "2023-10-10T14:43:58.189484Z"
+    },
+    {
+      "state": "STOPPING",
+      "stateStartTime": "2024-09-06T15:00:08.905049Z"
+    },
+    {
+      "state": "STOPPED",
+      "stateStartTime": "2024-09-06T15:01:25.044088Z"
+    },
+    {
+      "state": "STARTING",
+      "stateStartTime": "2024-09-06T15:01:58.356142Z"
+    },
+    {
+      "state": "RUNNING",
+      "stateStartTime": "2024-09-06T15:05:08.406826Z"
+    },
+    {
+      "state": "STOPPING",
+      "stateStartTime": "2024-09-06T17:32:59.817805Z"
+    },
+    {
+      "state": "STOPPED",
+      "stateStartTime": "2024-09-06T17:33:56.390064Z"
+    },
+    {
+      "state": "STARTING",
+      "stateStartTime": "2024-09-06T20:15:54.514347Z"
+    },
+    {
+      "state": "RUNNING",
+      "stateStartTime": "2024-09-06T20:16:55.785850Z"
+    },
+    {
+      "state": "STOPPING",
+      "stateStartTime": "2024-09-06T21:12:25.017490Z"
+    },
+    {
+      "state": "STOPPED",
+      "stateStartTime": "2024-09-06T21:12:52.058294Z"
+    },
+    {
+      "state": "STARTING",
+      "stateStartTime": "2024-09-07T10:00:08.702494Z"
+    },
+    {
+      "state": "RUNNING",
+      "stateStartTime": "2024-09-07T10:01:11.284930Z"
+    },
+    {
+      "state": "STOPPING",
+      "stateStartTime": "2024-09-07T15:00:07.991550Z"
+    },
+    {
+      "state": "STOPPED",
+      "stateStartTime": "2024-09-07T15:02:31.647835Z"
+    },
+    {
+      "state": "STARTING",
+      "stateStartTime": "2024-09-08T10:00:07.770662Z"
+    },
+    {
+      "state": "RUNNING",
+      "stateStartTime": "2024-09-08T10:01:18.405216Z"
+    },
+    {
+      "state": "STOPPING",
+      "stateStartTime": "2024-09-08T15:00:08.498636Z"
+    },
+    {
+      "state": "STOPPED",
+      "stateStartTime": "2024-09-08T15:02:25.044368Z"
+    },
+    {
+      "state": "STARTING",
+      "stateStartTime": "2024-09-08T16:02:12.315050Z"
+    },
+    {
+      "state": "RUNNING",
+      "stateStartTime": "2024-09-08T16:03:30.727982Z"
+    },
+    {
+      "state": "STOPPING",
+      "stateStartTime": "2024-09-08T23:27:03.530848Z"
+    },
+    {
+      "state": "STOPPED",
+      "stateStartTime": "2024-09-08T23:28:05.361092Z"
+    },
+    {
+      "state": "STARTING",
+      "stateStartTime": "2024-09-09T10:00:11.850808Z"
+    },
+    {
+      "state": "RUNNING",
+      "stateStartTime": "2024-09-09T10:03:26.613396Z"
+    },
+    {
+      "state": "STOPPING",
+      "stateStartTime": "2024-09-09T15:00:10.867048Z"
+    },
+    {
+      "state": "STOPPED",
+      "stateStartTime": "2024-09-09T15:01:21.579375Z"
+    },
+    {
+      "state": "STARTING",
+      "stateStartTime": "2024-09-09T15:26:59.142140Z"
+    },
+    {
+      "state": "RUNNING",
+      "stateStartTime": "2024-09-09T15:28:44.126425Z"
+    },
+    {
+      "state": "STOPPING",
+      "stateStartTime": "2024-09-09T23:51:04.122977Z"
+    },
+    {
+      "state": "STOPPED",
+      "stateStartTime": "2024-09-09T23:52:00.660676Z"
+    },
+    {
+      "state": "STARTING",
+      "stateStartTime": "2024-09-10T10:00:07.526886Z"
+    },
+    {
+      "state": "RUNNING",
+      "stateStartTime": "2024-09-10T10:01:13.612183Z"
+    },
+    {
+      "state": "STOPPING",
+      "stateStartTime": "2024-09-10T15:00:08.901166Z"
+    },
+    {
+      "state": "STOPPED",
+      "stateStartTime": "2024-09-10T15:01:21.070954Z"
+    },
+    {
+      "state": "STARTING",
+      "stateStartTime": "2024-09-10T15:07:27.243940Z"
+    },
+    {
+      "state": "RUNNING",
+      "stateStartTime": "2024-09-10T15:10:38.930920Z"
+    },
+    {
+      "state": "STOPPING",
+      "stateStartTime": "2024-09-10T19:34:23.564803Z"
+    },
+    {
+      "state": "STOPPED",
+      "stateStartTime": "2024-09-10T19:35:20.382590Z"
+    },
+    {
+      "state": "STARTING",
+      "stateStartTime": "2024-09-10T21:26:21.870890Z"
+    },
+    {
+      "state": "RUNNING",
+      "stateStartTime": "2024-09-10T21:29:34.730959Z"
+    },
+    {
+      "state": "STOPPING",
+      "stateStartTime": "2024-09-10T23:50:40.090099Z"
+    },
+    {
+      "state": "STOPPED",
+      "stateStartTime": "2024-09-10T23:51:06.852152Z"
+    },
+    {
+      "state": "STARTING",
+      "stateStartTime": "2024-09-11T00:05:05.625194Z"
+    },
+    {
+      "state": "RUNNING",
+      "stateStartTime": "2024-09-11T00:08:16.668345Z"
+    },
+    {
+      "state": "STOPPING",
+      "stateStartTime": "2024-09-11T00:50:04.336197Z"
+    },
+    {
+      "state": "STOPPED",
+      "stateStartTime": "2024-09-11T00:51:01.039021Z"
+    },
+    {
+      "state": "STARTING",
+      "stateStartTime": "2024-09-11T10:00:07.365237Z"
+    },
+    {
+      "state": "RUNNING",
+      "stateStartTime": "2024-09-11T10:01:17.168815Z"
+    },
+    {
+      "state": "STOPPING",
+      "stateStartTime": "2024-09-11T15:00:08.273600Z"
+    }
+  ],
+  "labels": {
+    "goog-dataproc-cluster-name": "cluster-2cff",
+    "goog-dataproc-cluster-uuid": "bed45515-8810-4f47-94a8-95659c253949",
+    "goog-dataproc-location": "us-east1",
+    "goog-dataproc-autozone": "enabled"
+  },
+  "metrics": {
+    "hdfsMetrics": {
+      "dfs-capacity-used": "40960",
+      "dfs-nodes-running": "1",
+      "dfs-capacity-total": "528173547520",
+      "dfs-blocks-missing-repl-one": "0",
+      "dfs-nodes-decommissioned": "0",
+      "dfs-capacity-present": "53872885760",
+      "dfs-capacity-remaining": "53872844800",
+      "dfs-nodes-decommissioning": "0",
+      "dfs-blocks-missing": "0",
+      "dfs-blocks-pending-deletion": "0",
+      "dfs-blocks-under-replication": "0",
+      "dfs-blocks-corrupt": "0",
+      "dfs-blocks-default-replication-factor": "1"
+    },
+    "yarnMetrics": {
+      "yarn-nodes-shutdown": "0",
+      "yarn-nodes-unhealthy": "0",
+      "yarn-memory-mb-available": "256896",
+      "yarn-containers-reserved": "0",
+      "yarn-memory-mb-pending": "0",
+      "yarn-nodes-rebooted": "0",
+      "yarn-memory-mb-total": "256896",
+      "yarn-containers-pending": "0",
+      "yarn-apps-completed": "0",
+      "yarn-apps-running": "0",
+      "yarn-vcores-allocated": "0",
+      "yarn-vcores-reserved": "0",
+      "yarn-memory-mb-reserved": "0",
+      "yarn-nodes-active": "1",
+      "yarn-apps-pending": "0",
+      "yarn-apps-failed": "0",
+      "yarn-containers-allocated": "0",
+      "yarn-memory-mb-allocated": "0",
+      "yarn-apps-killed": "0",
+      "yarn-vcores-pending": "0",
+      "yarn-nodes-lost": "0",
+      "yarn-nodes-decommissioned": "0",
+      "yarn-nodes-new": "0",
+      "yarn-vcores-available": "64",
+      "yarn-vcores-total": "64",
+      "yarn-nodes-decommissioning": "0",
+      "yarn-apps-submitted": "0"
+    }
+  }
+}
+===============
+
+Job rest
+
+{
+  "reference": {
+    "jobId": "Airflow_Proc1_el_salvador_sysde_cb_gestion_cobro_delta_20240911124507",
+    "projectId": "data-replication-prod"
+  },
+  "placement": {
+    "clusterName": "cluster-2cff"
+  },
+  "status": {
+    "state": "DONE",
+    "stateStartTime": "2024-09-11T13:53:00.311362Z"
+  },
+  "statusHistory": [
+    {
+      "state": "PENDING",
+      "stateStartTime": "2024-09-11T12:45:09.587799Z"
+    },
+    {
+      "state": "SETUP_DONE",
+      "stateStartTime": "2024-09-11T12:45:09.606115Z"
+    },
+    {
+      "state": "RUNNING",
+      "details": "Agent reported job success",
+      "stateStartTime": "2024-09-11T12:45:09.763674Z"
+    }
+  ],
+  "driverControlFilesUri": "gs://dataproc-staging-us-east1-463934049271-uae8d1np/google-cloud-dataproc-metainfo/bed45515-8810-4f47-94a8-95659c253949/jobs/Airflow_Proc1_el_salvador_sysde_cb_gestion_cobro_delta_20240911124507/",
+  "driverOutputResourceUri": "gs://dataproc-staging-us-east1-463934049271-uae8d1np/google-cloud-dataproc-metainfo/bed45515-8810-4f47-94a8-95659c253949/jobs/Airflow_Proc1_el_salvador_sysde_cb_gestion_cobro_delta_20240911124507/driveroutput",
+  "jobUuid": "9c8ef818-4565-44a4-bfec-eb4387c23ed7",
+  "done": true,
+  "pysparkJob": {
+    "mainPythonFileUri": "gs://ingest_dataproc_code/extract_oracle_from_gcs_full_and_delta.py",
+    "args": [
+      "--sql_gcs_parametros",
+      "{\"id_log\": \"2024-09-11 12:45:07\", \"country\": \"el_salvador\", \"server\": \"10.100.3.78\", \"port\": 1531, \"database\": \"sid_sysde1\", \"username\": \"USER_REPL\", \"password\": \"Us3Rr4PLt3mp0\", \"bucket_name\": \"ingest_source_prd\", \"load_type\": \"delta\", \"schema\": \"CB\", \"table\": \"cb_gestion_cobro\", \"date_start\": \"2024-09-10\", \"date_finish\": \"2024-09-11\", \"parameters\": null, \"parameters_type\": null, \"count_query\": null, \"query\": \"SELECT NUM_GESTION, COD_EMPRESA, COD_SISTEMA, COD_AGENCIA, FECHA_INGRESO, FECHA_FINALIZACION, COD_CLIENTE, IND_ESTADO, COD_USUARIO, NUMERO_OPERACION, CATEGORIA, COD_MONEDA_OPERACION, MON_MORA_ORIGINAL, DIAS_MORA_ORIGINAL, MON_MORA_ACTUAL, DIAS_MORA_ACTUAL, MON_SALDO_ORIGINAL, MON_SALDO_ACTUAL, COD_CARTERA, ESTADO_PENDIENTE, IND_COB_MANUAL, IND_EST_MANUAL, FEC_ULT_GES_POS, FEC_ULT_GES_NEG, USR_MODIFICA, FEC_MODIFICA, MON_MORA_ACTUAL_CORDOBAS, MON_MORA_ORIGINAL_CORDOBAS, MON_SALDO_ACTUAL_CORDOBAS, MON_SALDO_ORIGINAL_CORDOBAS, COD_PRODUCTO, CATEGORIA_COBRO, NUM_PAGARE, FEC_ULT_PAGO, CENTRO_COBRO, COD_ZONA, USR_CREACION, FEC_CREACION, IND_STATUS, IND_MANUAL, COD_DEPARTAMENTO, COD_SEGMENTO, COD_SUBSEGMENTO, COD_ESTADO FROM CB.CB_GESTION_COBRO BB where ( ( ( bb.FEC_CREACION >= to_date(|date_start|,|yyyy-mm-dd|) AND bb.FEC_CREACION < to_date(|date_finish|,|yyyy-mm-dd|) ) OR ( bb.FEC_MODIFICA >= to_date(|date_start|,|yyyy-mm-dd|) AND bb.FEC_MODIFICA < to_date(|date_finish|,|yyyy-mm-dd|) ) ) or |full| = |load_type| ) \", \"date\": \"2024-09-11\", \"path\": \"raw/general/el_salvador/sysde/cb_gestion_cobro/2024/09/11/cb_gestion_cobro_20240911_delta.csv\", \"parameters_query\": null}"
+    ]
+  }
+}

@@ -1,0 +1,193 @@
+1. Create Cloud Spanner Instance & Table
+
+In Cloud Shell, run:
+
+gcloud spanner instances create login-instance \
+  --config=regional-us-central1 \
+  --description="Login Instance" \
+  --nodes=1
+
+Create a database:
+
+gcloud spanner databases create login-db --instance=login-instance
+
+Now create a Users table:
+
+gcloud spanner databases ddl update login-db \
+--instance=login-instance \
+--ddl="CREATE TABLE Users (
+  userId STRING(36) NOT NULL,
+  username STRING(50),
+  password STRING(50)
+) PRIMARY KEY (userId);"
+⚠️ 2. Important Security Note
+
+Never store plain passwords like above in real apps. Use hashing (bcrypt).
+But for learning/demo, this is okay.
+
+🚀 3. Create Backend (Node.js API)
+
+In Cloud Shell:
+
+mkdir backend
+cd backend
+npm init -y
+npm install express body-parser @google-cloud/spanner uuid cors
+
+Create index.js:
+
+const express = require("express");
+const bodyParser = require("body-parser");
+const { Spanner } = require("@google-cloud/spanner");
+const { v4: uuidv4 } = require("uuid");
+const cors = require("cors");
+
+const app = express();
+app.use(bodyParser.json());
+app.use(cors());
+
+const spanner = new Spanner();
+const instance = spanner.instance("login-instance");
+const database = instance.database("login-db");
+
+// Register user
+app.post("/register", async (req, res) => {
+  const { username, password } = req.body;
+
+  const userId = uuidv4();
+
+  try {
+    await database.runTransactionAsync(async (transaction) => {
+      const table = database.table("Users");
+      await table.insert([
+        { userId, username, password }
+      ]);
+      await transaction.commit();
+    });
+
+    res.send("User registered");
+  } catch (err) {
+    console.error(err);
+    res.status(500).send(err);
+  }
+});
+
+// Login user
+app.post("/login", async (req, res) => {
+  const { username, password } = req.body;
+
+  const query = {
+    sql: `SELECT * FROM Users WHERE username=@username AND password=@password`,
+    params: { username, password }
+  };
+
+  try {
+    const [rows] = await database.run(query);
+
+    if (rows.length > 0) {
+      res.send({ success: true, username });
+    } else {
+      res.send({ success: false });
+    }
+  } catch (err) {
+    res.status(500).send(err);
+  }
+});
+
+app.listen(3000, () => console.log("Server running on port 3000"));
+
+Run backend:
+
+node index.js
+🌐 4. Create Angular App
+
+In Cloud Shell:
+
+npm install -g @angular/cli
+ng new login-app
+cd login-app
+ng serve
+🧩 5. Generate Login Component
+ng generate component login
+🧾 6. Login HTML (login.component.html)
+<h2>Login</h2>
+
+<input [(ngModel)]="username" placeholder="Username">
+<input [(ngModel)]="password" type="password" placeholder="Password">
+
+<button (click)="login()">Login</button>
+
+<h2>Register</h2>
+
+<button (click)="register()">Register</button>
+⚙️ 7. Login Component TS (login.component.ts)
+import { HttpClient } from '@angular/common/http';
+import { Component } from '@angular/core';
+
+@Component({
+  selector: 'app-login',
+  templateUrl: './login.component.html'
+})
+export class LoginComponent {
+
+  username = '';
+  password = '';
+
+  constructor(private http: HttpClient) {}
+
+  register() {
+    this.http.post('http://localhost:3000/register', {
+      username: this.username,
+      password: this.password
+    }).subscribe(res => {
+      alert("Registered!");
+    });
+  }
+
+  login() {
+    this.http.post<any>('http://localhost:3000/login', {
+      username: this.username,
+      password: this.password
+    }).subscribe(res => {
+      if (res.success) {
+        alert("Login successful: " + res.username);
+      } else {
+        alert("Invalid credentials");
+      }
+    });
+  }
+}
+📦 8. Import Required Modules
+
+Edit app.module.ts:
+
+import { FormsModule } from '@angular/forms';
+import { HttpClientModule } from '@angular/common/http';
+
+@NgModule({
+  imports: [
+    FormsModule,
+    HttpClientModule
+  ]
+})
+🧪 9. Run Everything
+Start backend → node index.js
+Start Angular → ng serve
+Open browser → http://localhost:4200
+✅ Final Result
+
+When user opens app:
+
+Login page shows first ✅
+User can register → stored in Cloud Spanner ✅
+User can login → validated from DB ✅
+🚀 Optional Improvements
+Add password hashing (bcrypt)
+Use Angular routing to redirect after login
+Deploy backend to Cloud Run
+Use Firebase Auth instead of custom login
+
+If you want, I can next:
+✅ Add Angular routing (redirect to dashboard after login)
+✅ Add bcrypt password security
+✅ Deploy this fully on Google Cloud (Cloud Run + Spanner)
